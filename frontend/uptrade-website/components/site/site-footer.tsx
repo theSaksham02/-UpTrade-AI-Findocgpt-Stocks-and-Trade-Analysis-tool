@@ -4,6 +4,7 @@ const COLUMNS = [
     {
         title: 'Product',
         links: [
+            { href: '/checkup', label: 'Trader check-up' },
             { href: '/app', label: 'Terminal' },
             { href: '/markets', label: 'Markets' },
             { href: '/app/tradex', label: 'Strategy tester' },
@@ -17,7 +18,7 @@ const COLUMNS = [
             { href: '/about', label: 'About' },
             { href: '/research', label: 'Research' },
             { href: '/docs', label: 'Docs' },
-            { href: '/contact?topic=business', label: 'For teams' },
+            { href: '/contact?topic=business', label: 'Work with us' },
             { href: '/contact', label: 'Contact' },
         ],
     },
@@ -43,7 +44,7 @@ export function SiteFooter() {
                             <span className="h-1.5 w-1.5 bg-[#e8b04a]" />
                         </Link>
                         <p className="mt-4 text-sm leading-6 text-white/50">
-                            Charts, an open forecasting model and market signals in one place.
+                            See what your trading habits cost you. Charts, forecasts and backtests included.
                         </p>
                     </div>
                     {COLUMNS.map((c) => (

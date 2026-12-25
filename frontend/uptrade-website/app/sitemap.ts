@@ -4,6 +4,7 @@ import { SITE_URL } from '@/lib/site-url'
 // Only the pages we stand behind for launch. Keep in sync when pages are added or cut.
 const ROUTES: { path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly' }[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
+  { path: '/checkup', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/markets', priority: 0.9, changeFrequency: 'daily' },
   { path: '/app', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/dashboard', priority: 0.7, changeFrequency: 'weekly' },

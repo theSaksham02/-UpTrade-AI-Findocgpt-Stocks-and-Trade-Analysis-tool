@@ -2,6 +2,11 @@
 
 ## What ships
 
+- **Trader check-up** (`/checkup`, first thing on the homepage): reads a broker trade CSV in the browser and reports fees and four habits in rupees. Nothing is uploaded.
+  - Code in `lib/checkup/`: `parse.ts` (CSV), `trades.ts` (matching), `fees.ts` (Zerodha rates checked 25 Dec 2026; update when they change), `analyze.ts` (habits and the luck test), `sample.ts` (made-up demo trades)
+  - **Not yet tried on a real Zerodha file.** Column names come from third-party guides and are matched by name.
+  - Expired options have no closing trade in the file, so they are listed but not counted. Spreads are judged leg by leg.
+  - Get advice on SEBI's investment adviser and research analyst rules before charging for it or adding recommendations.
 - **Terminal** (`/app`, also `/dashboard`): TradingView-style charting on real market data.
   - Intervals 5m / 15m / 1h / 1D / 1W / 1M; candles, hollow, Heikin Ashi, bars, line, area; log scale
   - Indicators: volume, SMA 20/50/200, EMA 20, Bollinger Bands, RSI and MACD in separate panes
