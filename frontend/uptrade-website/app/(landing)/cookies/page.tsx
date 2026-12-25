@@ -14,11 +14,11 @@ export default function CookiesPage() {
 
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <LegalTitle>Cookie Policy</LegalTitle>
+                    <LegalTitle updated="December 25, 2026">Cookie Policy</LegalTitle>
                     <div className="text-paper/65 leading-relaxed space-y-6">
                         <p>
                             UpTrade uses a small number of cookies to keep you signed in, and your browser&rsquo;s local storage to
-                            remember chart preferences. We don&rsquo;t use advertising cookies or cross-site tracking.
+                            remember your settings. We don&rsquo;t use advertising cookies or cross-site tracking.
                         </p>
 
                         <LegalSection title="Sign-in cookies (strictly necessary)">
@@ -33,13 +33,14 @@ export default function CookiesPage() {
 
                         <LegalSection title="Local storage (preferences)">
                             <p>
-                                The terminal saves settings in your browser under keys starting with{' '}
+                                UpTrade saves settings in your browser under keys starting with{' '}
                                 <code className="font-mono text-paper">uptrade.</code>:
                             </p>
                             <LegalList>
                                 <li>chart layout, interval, scale and which charts are open;</li>
                                 <li>indicator, forecast and anomaly-marker settings;</li>
-                                <li>your watchlist while you are signed out.</li>
+                                <li>your watchlist while you are signed out;</li>
+                                <li>the currency you chose for the check-up.</li>
                             </LegalList>
                             <p>This data stays on your device and is not sent to us, except the watchlist if you sign in to sync it.</p>
                         </LegalSection>
@@ -56,7 +57,7 @@ export default function CookiesPage() {
                             <p>
                                 Because we only use storage that is needed for the features you use, we don&rsquo;t show a cookie
                                 banner. You can block or delete cookies and site data in your browser settings: blocking the sign-in
-                                cookies means you can&rsquo;t sign in, and clearing site data resets your chart preferences.
+                                cookies means you can&rsquo;t sign in, and clearing site data resets your settings.
                             </p>
                             <p>
                                 More on how we handle data is in the{' '}

@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { ArrowRight, Plus, X } from 'lucide-react'
 import { displayName, useSession } from '@/components/auth/use-session'
 import { useWatchlistSync, type SyncState } from '@/components/uptrade-terminal/use-watchlist-sync'
-import { displaySymbol, fmtPct, fmtPrice, useApi, useLocalStorage } from '@/components/uptrade-terminal/hooks'
+import { price } from '@/lib/currency'
+import { displaySymbol, fmtPct, useApi, useLocalStorage } from '@/components/uptrade-terminal/hooks'
 import SymbolSearch from '@/components/uptrade-terminal/symbol-search'
 import { Sparkline, type OverviewItem, type ScanItem } from './market-widgets'
 import { CORAL, GREEN, PAPER } from '@/lib/theme'
@@ -178,7 +179,7 @@ export function ClientDashboard() {
                                                     {ov && <span className="ml-2 hidden text-paper/60 xl:inline">{ov.quote.name}</span>}
                                                 </Link>
                                             </td>
-                                            <td className="py-3 text-right font-mono tabular-nums">{ov ? fmtPrice(ov.quote.price) : '…'}</td>
+                                            <td className="py-3 text-right font-mono tabular-nums">{ov ? price(ov.quote.price, ov.quote) : '…'}</td>
                                             <td className={`py-3 pl-4 text-right font-mono tabular-nums ${ov ? pctClass(ov.quote.changePercent) : ''}`}>{ov ? fmtPct(ov.quote.changePercent, 2, true) : ''}</td>
                                             <td className="py-3 pl-5">{ov && <Sparkline points={ov.spark} up={ov.spark[ov.spark.length - 1].value >= ov.spark[0].value} className="h-7 w-24" />}</td>
                                             <td className="py-3">

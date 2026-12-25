@@ -13,6 +13,7 @@ import { money } from '@/lib/currency'
 import type { BacktestResult } from '@/lib/model/uptrade'
 import { fmtPct, useApi } from '@/components/uptrade-terminal/hooks'
 import { FeeBar, VerdictTag } from './checkup-parts'
+import { useConverted } from './currency'
 import { HeroVideo } from './hero-video'
 
 const PILL = 'inline-block rounded-full px-7 py-3.5 text-base font-semibold'
@@ -28,12 +29,14 @@ function Title({ a, b, tone = '' }: { a: string; b: string; tone?: string }) {
 
 function useExample() {
     // The same code the check-up page runs, so the example can't drift from the product
-    return useMemo(() => {
+    const example = useMemo(() => {
         const parsed = parseTrades([sampleCsv()])
-        const report = analyze(parsed), results = buildTrades(parsed.fills, parsed.hasFees).trades.map((t) => t.net)
-        const habit = report.habits.find((h) => h.id === 'after-loss')!
-        return { report, habit, picks: randomPicks(results, habit.count).map((total) => total / habit.count) }
+        const report = analyze(parsed), results = buildTrades(parsed.fills, true).trades.map((t) => t.net)
+        const { count } = report.habits.find((h) => h.id === 'after-loss')!
+        return { report, picks: randomPicks(results, count).map((total) => total / count) }
     }, [])
+    const { report, rate, note } = useConverted(example.report)
+    return { report, note, habit: report.habits.find((h) => h.id === 'after-loss')!, picks: example.picks.map((p) => p * rate) }
 }
 type Example = ReturnType<typeof useExample>
 
@@ -58,7 +61,7 @@ function Monitor({ children }: { children: React.ReactNode }) {
     )
 }
 
-function ReportScene({ report: r, habit }: Example) {
+function ReportScene({ report: r, habit, note }: Example) {
     return (
         <section className="py-24 md:py-36">
             <div className={`${WIDE} grid items-center gap-14 lg:grid-cols-[1.35fr_1fr] lg:gap-20`}>
@@ -72,6 +75,7 @@ function ReportScene({ report: r, habit }: Example) {
                             <VerdictTag habit={habit} />
                         </div>
                         <p className="mt-2 leading-7 text-paper/80">{habitLine(habit, r.currency)}</p>
+                        {note && <p className="mt-4 text-sm leading-6 text-paper/70">{note}</p>}
                     </figure>
                 </Monitor>
                 <div>

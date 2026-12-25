@@ -23,26 +23,27 @@ export interface TradesResult {
     trades: Trade[]
     /** Positions with no closing trade: still open, or options that expired */
     unclosed: { count: number; optionCount: number; optionPremiumPaid: number }
-    /** Shares sold that were bought before the file starts */
-    soldFromBefore: number
+    /** Trades that closed something opened before the file starts */
+    fromBefore: number
 }
 
 interface Open { fills: Fill[]; qty: number; avg: number; size: number; addedToLoser: boolean }
 
-/** `charged`: the file lists what the broker charged, so use that instead of an estimate */
+/** `charged`: every fill carries its fee, so use those instead of an estimate */
 export function buildTrades(fills: Fill[], charged = false): TradesResult {
     const open = new Map<string, Open>()
     const trades: Trade[] = []
-    let soldFromBefore = 0
+    let fromBefore = 0
 
     for (const fill of fills) {
         let rest = fill.qty
         const dir = fill.side === 'buy' ? 1 : -1
         let pos = open.get(fill.symbol)
 
-        // Shares can't be held short overnight, so an old short means those shares were bought before this file
-        if (pos && fill.kind === 'equity' && pos.qty < 0 && pos.fills[0].day !== fill.day) {
-            soldFromBefore++
+        // Unless the file says a sale opened a short, one left overnight means those shares were bought before this file.
+        // In India that is certain: shares can't be held short overnight.
+        if (pos && fill.kind === 'equity' && pos.qty < 0 && !pos.fills[0].opens && pos.fills[0].day !== fill.day) {
+            fromBefore++
             open.delete(fill.symbol)
             pos = undefined
         }
@@ -60,6 +61,8 @@ export function buildTrades(fills: Fill[], charged = false): TradesResult {
             }
         }
         if (rest <= 1e-9) continue
+        // The file says this closed something, but nothing here is open
+        if (fill.opens === false) { fromBefore++; continue }
 
         if (!pos) {
             open.set(fill.symbol, { fills: [part(fill, rest)], qty: dir * rest, avg: fill.price, size: rest * fill.price, addedToLoser: false })
@@ -77,14 +80,14 @@ export function buildTrades(fills: Fill[], charged = false): TradesResult {
 
     const unclosed = { count: 0, optionCount: 0, optionPremiumPaid: 0 }
     open.forEach((p) => {
-        if (p.fills[0].kind === 'equity' && p.qty < 0) { soldFromBefore++; return }
+        if (p.fills[0].kind === 'equity' && p.qty < 0 && !p.fills[0].opens) { fromBefore++; return }
         unclosed.count++
         if (p.fills[0].kind !== 'option') return
         unclosed.optionCount++
         if (p.qty > 0) unclosed.optionPremiumPaid += p.qty * p.avg
     })
     trades.sort((a, b) => a.openTime - b.openTime || a.closeTime - b.closeTime)
-    return { trades, unclosed, soldFromBefore }
+    return { trades, unclosed, fromBefore }
 }
 
 /** Some of a fill, with its share of the fee */

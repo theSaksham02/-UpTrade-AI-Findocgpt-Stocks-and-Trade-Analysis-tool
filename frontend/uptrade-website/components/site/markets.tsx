@@ -3,7 +3,8 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import type { Quote } from '@/lib/market/types'
-import { displaySymbol, fmtPct, fmtPrice, useApi, useQuotes } from '@/components/uptrade-terminal/hooks'
+import { price } from '@/lib/currency'
+import { displaySymbol, fmtPct, useApi, useQuotes } from '@/components/uptrade-terminal/hooks'
 import { QuoteCard, SkeletonCard, type OverviewItem, type ScanItem } from './market-widgets'
 
 const INDICES = ['^GSPC', '^NDX', '^DJI', '^RUT', '^VIX', 'BTC-USD']
@@ -46,7 +47,7 @@ function Heatmap({ quotes }: { quotes: Record<string, Quote> }) {
                                 <Link
                                     key={s}
                                     href={`/app?symbol=${s}`}
-                                    title={q ? `${q.name}: ${fmtPrice(q.price)} (${fmtPct(q.changePercent, 2, true)})` : s}
+                                    title={q ? `${q.name}: ${price(q.price, q)} (${fmtPct(q.changePercent, 2, true)})` : s}
                                     className={`flex min-h-[60px] flex-col items-center justify-center rounded-md px-1 text-center transition-[filter] hover:brightness-125 ${q ? heatText(q.changePercent) : 'text-paper'}`}
                                     style={{ background: q ? heatColor(q.changePercent) : 'rgba(255,255,255,0.04)' }}
                                 >
@@ -75,7 +76,7 @@ function MoverList({ title, rows }: { title: string; rows: Quote[] }) {
                                 <span className="ml-2 hidden truncate text-sm text-white/60 sm:inline">{q.name}</span>
                             </span>
                             <span className="flex shrink-0 items-center gap-3 font-mono text-sm tabular-nums">
-                                <span className="text-white/80">{fmtPrice(q.price)}</span>
+                                <span className="text-white/80">{price(q.price, q)}</span>
                                 <span className={`w-16 text-right ${q.changePercent >= 0 ? 'text-green' : 'text-coral'}`}>{fmtPct(q.changePercent, 2, true)}</span>
                             </span>
                         </Link>

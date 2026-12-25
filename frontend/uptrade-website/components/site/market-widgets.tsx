@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { AreaSeries, ColorType, createChart, CrosshairMode, LineStyle, type UTCTimestamp } from 'lightweight-charts'
 import type { Quote } from '@/lib/market/types'
-import { displaySymbol, fmtPct, fmtPrice } from '@/components/uptrade-terminal/hooks'
+import { price } from '@/lib/currency'
+import { displaySymbol, fmtPct } from '@/components/uptrade-terminal/hooks'
 
 export const UP = GREEN
 export const DOWN = CORAL
@@ -57,7 +58,7 @@ export function QuoteCard({ item }: { item: OverviewItem }) {
                 </span>
             </div>
             <div className="mt-3 font-mono text-xl font-medium tabular-nums text-white">
-                {fmtPrice(q.price)} <span className="text-xs text-white/60">{q.currency}</span>
+                {price(q.price, q)}
             </div>
             <Sparkline points={item.spark} up={item.spark.length > 1 ? item.spark[item.spark.length - 1].value >= item.spark[0].value : up} className="mt-2 h-12 w-full" />
         </Link>

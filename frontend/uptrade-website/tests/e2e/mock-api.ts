@@ -21,6 +21,9 @@ function candlesFor(symbol: string, n = 400): Candle[] {
     })
 }
 
+// One dollar in rupees and dirhams, as Yahoo names them
+const PER_DOLLAR: Record<string, Partial<Quote>> = { 'INR=X': { currency: 'INR', price: 90 }, 'AED=X': { currency: 'AED', price: 3.6725 } }
+
 function quoteFor(symbol: string, candles = candlesFor(symbol)): Quote {
     const last = candles[candles.length - 1], prev = candles[candles.length - 2]
     const crypto = symbol.endsWith('-USD')
@@ -30,6 +33,7 @@ function quoteFor(symbol: string, candles = candlesFor(symbol)): Quote {
         dayHigh: last.high, dayLow: last.low, volume: last.volume,
         fiftyTwoWeekHigh: Math.max(...candles.map((c) => c.high)), fiftyTwoWeekLow: Math.min(...candles.map((c) => c.low)),
         currency: 'USD', exchange: crypto ? 'CCC' : 'NasdaqGS', type: crypto ? 'CRYPTOCURRENCY' : symbol.startsWith('^') ? 'INDEX' : 'EQUITY', time: last.time,
+        ...PER_DOLLAR[symbol],
     }
 }
 

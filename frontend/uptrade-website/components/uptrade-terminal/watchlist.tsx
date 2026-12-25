@@ -2,6 +2,7 @@
 
 import { Plus, X } from 'lucide-react'
 import type { Quote } from '@/lib/market/types'
+import { price } from '@/lib/currency'
 import { C, displaySymbol, fmtCompact, fmtPct, fmtPrice } from './hooks'
 
 export function Watchlist({ symbols, quotes, selected, onSelect, onRemove, onAdd }: {
@@ -35,7 +36,7 @@ export function Watchlist({ symbols, quotes, selected, onSelect, onRemove, onAdd
                             style={{ background: s === selected ? 'rgba(255,214,10,0.12)' : undefined }}
                         >
                             <span className="truncate font-medium" style={{ color: C.text }} title={q?.name}>{displaySymbol(s)}</span>
-                            <span className="text-right font-mono tabular-nums" style={{ color: C.text }}>{q ? fmtPrice(q.price) : '…'}</span>
+                            <span className="text-right font-mono tabular-nums" style={{ color: C.text }}>{q ? price(q.price, q) : '…'}</span>
                             <span className="w-16 text-right font-mono tabular-nums" style={{ color: q ? (up ? C.up : C.down) : C.muted }}>
                                 {q ? fmtPct(q.changePercent, 2, true) : ''}
                             </span>
@@ -70,7 +71,7 @@ export function SymbolDetails({ quote }: { quote?: Quote }) {
             <div className="relative h-1 rounded" style={{ background: C.border2 }}>
                 {pct != null && <div className="absolute -top-0.5 h-2 w-0.5 rounded" style={{ left: `${pct}%`, background: C.text }} />}
             </div>
-            <div className="mt-1 flex justify-between font-mono text-[11px]" style={{ color: C.text }}><span>{fmtPrice(lo)}</span><span>{fmtPrice(hi)}</span></div>
+            <div className="mt-1 flex justify-between font-mono text-[11px]" style={{ color: C.text }}><span>{price(lo, quote)}</span><span>{price(hi, quote)}</span></div>
         </div>
     )
     return (
@@ -81,8 +82,7 @@ export function SymbolDetails({ quote }: { quote?: Quote }) {
                     <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>{quote.exchange}</span>
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-semibold tabular-nums" style={{ color: C.text }}>{fmtPrice(quote.price)}</span>
-                    <span className="text-[11px]" style={{ color: C.muted }}>{quote.currency}</span>
+                    <span className="font-mono text-2xl font-semibold tabular-nums" style={{ color: C.text }}>{price(quote.price, quote)}</span>
                     <span className="font-mono text-sm tabular-nums" style={{ color: up ? C.up : C.down }}>
                         {up ? '+' : ''}{fmtPrice(quote.change)} ({fmtPct(quote.changePercent, 2, true)})
                     </span>
