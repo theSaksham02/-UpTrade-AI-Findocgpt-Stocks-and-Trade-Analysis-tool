@@ -1,25 +1,22 @@
 import { ImageResponse } from 'next/og'
+import { CORAL, INK } from '@/lib/theme'
 
 export const alt = 'UpTrade — see what your trading habits cost you'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-const BG = '#0a0b0d'
-const INK = '#ecebe6'
-const AMBER = '#e8b04a'
-const MUTED = '#8a8a85'
 
 const WORDMARK = 'UpTrade'
 const TAGLINE = 'See what your trading habits cost you.'
 const SUBLINE = 'Runs in your browser · nothing uploaded · free beta'
 
-// Instrument Serif to match the site's headlines. If Google Fonts can't be reached
+// Figtree to match the site. If Google Fonts can't be reached
 // at build time the image still renders with the default sans.
 async function loadDisplayFont(): Promise<ArrayBuffer | null> {
   try {
     const text = encodeURIComponent(WORDMARK + TAGLINE + SUBLINE)
     const css = await (
-      await fetch(`https://fonts.googleapis.com/css2?family=Instrument+Serif&text=${text}`)
+      await fetch(`https://fonts.googleapis.com/css2?family=Figtree:wght@700&text=${text}`)
     ).text()
     const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1]
     if (!url) return null
@@ -32,40 +29,22 @@ async function loadDisplayFont(): Promise<ArrayBuffer | null> {
 
 export default async function OpengraphImage() {
   const font = await loadDisplayFont()
-  const display = font ? 'Instrument Serif' : 'sans-serif'
+  const display = font ? 'Figtree' : 'sans-serif'
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          background: BG,
-          color: INK,
-          padding: '72px 80px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div style={{ width: 28, height: 28, background: AMBER }} />
-          <div style={{ fontFamily: display, fontSize: 64, letterSpacing: -1 }}>{WORDMARK}</div>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: CORAL, color: INK, padding: '64px 72px', fontFamily: display }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+          <svg width="60" height="48" viewBox="0 0 24 19"><path d="M1 16h8.5V9.5h5V3H23" fill="none" stroke={INK} strokeWidth="4.2" /></svg>
+          <div style={{ fontSize: 52, letterSpacing: -1.5 }}>{WORDMARK}</div>
         </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-          <div style={{ fontFamily: display, fontSize: 92, lineHeight: 1.02, letterSpacing: -2, maxWidth: 840 }}>
-            {TAGLINE}
-          </div>
-          <div style={{ display: 'flex', fontFamily: display, fontSize: 30, color: MUTED }}>{SUBLINE}</div>
-        </div>
-
-        <div style={{ display: 'flex', height: 4, width: 160, background: AMBER }} />
+        <div style={{ fontSize: 108, lineHeight: 1, letterSpacing: -4, maxWidth: 1000 }}>{TAGLINE}</div>
+        <div style={{ display: 'flex', fontSize: 30 }}>{SUBLINE}</div>
       </div>
     ),
     {
       ...size,
-      fonts: font ? [{ name: 'Instrument Serif', data: font, style: 'normal', weight: 400 }] : undefined,
+      fonts: font ? [{ name: 'Figtree', data: font, style: 'normal', weight: 700 }] : undefined,
     },
   )
 }

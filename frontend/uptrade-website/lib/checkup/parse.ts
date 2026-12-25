@@ -1,5 +1,7 @@
 // Reads a broker trade file (CSV) into individual fills. Everything here runs in the visitor's browser.
 
+import { isCurrency, type Currency } from '@/lib/currency'
+
 export type Kind = 'equity' | 'future' | 'option'
 export type Side = 'buy' | 'sell'
 
@@ -15,10 +17,16 @@ export interface Fill {
     /** YYYY-MM-DD */
     day: string
     orderId: string
+    /** What the broker charged, when the file says. Always positive. */
+    fee?: number
 }
 
 export interface ParseResult {
     fills: Fill[]
+    /** What the amounts are in. Files that don't say are taken to be Indian. */
+    currency: Currency
+    /** True when the file lists what the broker charged, so nothing has to be estimated */
+    hasFees: boolean
     /** False when the file has dates but no times, so anything measured in minutes is unavailable */
     hasTimes: boolean
     skipped: { unreadable: number; otherMarkets: number; duplicates: number }
@@ -38,12 +46,15 @@ const COLUMNS = {
     segment: ['segment'],
     orderId: ['order_id', 'order_no', 'order_number'],
     tradeId: ['trade_id', 'trade_no', 'trade_number'],
+    currency: ['currency'],
+    fee: ['commission', 'fees', 'fee', 'charges'],
 } as const
 type Column = keyof typeof COLUMNS
 const REQUIRED: Column[] = ['symbol', 'date', 'side', 'qty', 'price']
 const LABEL: Record<Column, string> = {
     symbol: 'symbol', date: 'trade date', time: 'time', side: 'trade type (buy or sell)', qty: 'quantity',
     price: 'price', exchange: 'exchange', segment: 'segment', orderId: 'order ID', tradeId: 'trade ID',
+    currency: 'currency', fee: 'fees',
 }
 
 export function splitCsv(text: string): string[][] {
@@ -110,7 +121,7 @@ function parseClock(s: string): number | null {
 }
 
 const parseNumber = (s: string) => {
-    const t = s.replace(/[₹,\s]/g, '')
+    const t = s.replace(/[₹$,\s]/g, '')
     return t && /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN
 }
 
@@ -124,7 +135,8 @@ export function parseTrades(texts: string[]): ParseResult {
     const fills: Fill[] = []
     const skipped = { unreadable: 0, otherMarkets: 0, duplicates: 0 }
     const seen = new Set<string>()
-    let timed = 0
+    let timed = 0, charged = 0
+    const currencies = new Set<Currency>()
 
     for (const text of texts) {
         if (text.startsWith('PK')) throw new TradeFileError('That is an Excel file. Download the tradebook again and choose CSV.')
@@ -145,8 +157,13 @@ export function parseTrades(texts: string[]): ParseResult {
             if (!symbol || !day || !side || !(qty > 0) || !(price >= 0)) { skipped.unreadable++; continue }
 
             const ex = get('exchange').toUpperCase(), seg = get('segment').toUpperCase()
-            // Currency and commodity contracts have multipliers the file doesn't give, so their rupee results would be wrong
+            // Currency and commodity contracts have multipliers the file doesn't give, so their results would be wrong
             if (/^(CDS|BCD|MCX|NCDEX|NCO)$/.test(ex) || /^(CDS|COM|CUR|MCX|CD|CO)$/.test(seg)) { skipped.otherMarkets++; continue }
+
+            const money = get('currency').toUpperCase() || 'INR'
+            if (!isCurrency(money)) throw new TradeFileError(`This file has trades in ${money.slice(0, 12)}. The check-up reads dollars, dirhams and rupees for now.`)
+            currencies.add(money)
+            if (currencies.size > 1) throw new TradeFileError('This file mixes currencies. Add one file per currency, one at a time.')
 
             const tradeId = get('tradeId')
             if (tradeId) {
@@ -157,12 +174,15 @@ export function parseTrades(texts: string[]): ParseResult {
 
             const clock = parseClock(get('time'))
             if (clock !== null) timed++
+            const fee = parseNumber(get('fee'))
+            if (!Number.isNaN(fee)) charged++
             const time = Date.parse(`${day}T00:00:00Z`) + (clock ?? 0)
             fills.push({
                 symbol, day, side, qty, price, time,
                 kind: kindOf(symbol),
                 exchange: ex.startsWith('B') ? 'BSE' : 'NSE',
                 orderId: get('orderId') || `${time}|${side}`,
+                ...(Number.isNaN(fee) ? {} : { fee: Math.abs(fee) }),
             })
         }
     }
@@ -173,5 +193,5 @@ export function parseTrades(texts: string[]): ParseResult {
     }
     // Stable sort keeps the broker's order for fills with the same timestamp
     fills.sort((a, b) => a.time - b.time)
-    return { fills, hasTimes: timed === fills.length, skipped }
+    return { fills, currency: [...currencies][0], hasFees: charged === fills.length, hasTimes: timed === fills.length, skipped }
 }

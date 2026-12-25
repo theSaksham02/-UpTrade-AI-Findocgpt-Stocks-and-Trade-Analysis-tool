@@ -27,7 +27,7 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
     </div>
 )
 
-const SIGNAL_COLOR: Record<string, string> = { 'Strong Buy': C.up, Buy: C.up, Hold: C.amber, Sell: C.down, 'Strong Sell': C.down }
+const SIGNAL_COLOR: Record<string, string> = { 'Strong Buy': C.up, Buy: C.up, Hold: C.neutral, Sell: C.down, 'Strong Sell': C.down }
 
 // ------------------------------------------------------------
 // UpTrade AI (model output)
@@ -39,7 +39,7 @@ export function AIPanel({ symbol }: { symbol: string }) {
     if (!data) return null
     const a = data.analysis
     const end = a.forecast[a.forecast.length - 1]
-    const stanceColor = a.stance === 'Bullish' ? C.up : a.stance === 'Bearish' ? C.down : C.amber
+    const stanceColor = a.stance === 'Bullish' ? C.up : a.stance === 'Bearish' ? C.down : C.neutral
 
     return (
         <div>
@@ -58,7 +58,7 @@ export function AIPanel({ symbol }: { symbol: string }) {
                     </div>
                 </div>
                 <div className="space-y-1.5 pt-1">
-                    {([['Technical', a.scores.technical, C.accent], ['Momentum', a.scores.momentum, C.up], ['Risk (low vol = high)', a.scores.risk, C.amber], ['Forecast', a.scores.forecast, C.purple]] as const).map(([l, v, c]) => (
+                    {([['Technical', a.scores.technical, C.accent], ['Momentum', a.scores.momentum, C.up], ['Risk (low vol = high)', a.scores.risk, C.neutral], ['Forecast', a.scores.forecast, C.purple]] as const).map(([l, v, c]) => (
                         <div key={l} className="flex items-center gap-2 text-[11px]">
                             <span className="w-32 shrink-0" style={{ color: C.muted }}>{l}</span>
                             <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: C.border2 }}>
@@ -117,7 +117,7 @@ export function AIPanel({ symbol }: { symbol: string }) {
                         {[...a.anomalies].reverse().slice(0, 12).map((x, i) => (
                             <div key={i} className="flex items-center justify-between gap-2 text-[12px]">
                                 <span className="shrink-0 font-mono" style={{ color: C.muted }}>{new Date(x.time * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC' })}</span>
-                                <span className="truncate" style={{ color: x.kind === 'volume' ? C.amber : x.value > 0 ? C.up : C.down }}>{x.detail}</span>
+                                <span className="truncate" style={{ color: x.kind === 'volume' ? C.neutral : x.value > 0 ? C.up : C.down }}>{x.detail}</span>
                             </div>
                         ))}
                     </div>
@@ -152,17 +152,17 @@ export function NewsPanel({ symbol }: { symbol: string }) {
             <Section title="Headline sentiment" right={<span className="text-[11px]" style={{ color: C.muted }}>{data.model}</span>}>
                 <div className="flex items-center justify-between text-[12px]">
                     <span style={{ color: C.muted }}>{data.items.length} headlines</span>
-                    <span className="font-mono" style={{ color: data.overall > 0.05 ? C.up : data.overall < -0.05 ? C.down : C.amber }}>
+                    <span className="font-mono" style={{ color: data.overall > 0.05 ? C.up : data.overall < -0.05 ? C.down : C.neutral }}>
                         {data.overall >= 0 ? '+' : ''}{data.overall.toFixed(2)}
                     </span>
                 </div>
-                <div className="relative h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${C.down}, ${C.amber}, ${C.up})` }}>
+                <div className="relative h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${C.down}, ${C.neutral}, ${C.up})` }}>
                     <div className="absolute -top-1 h-4 w-1 rounded" style={{ left: `calc(${pct}% - 2px)`, background: '#fff' }} />
                 </div>
             </Section>
             <div>
                 {data.items.map((n, i) => (
-                    <a key={i} href={n.link} target="_blank" rel="noopener noreferrer" className="block px-3 py-2 hover:bg-[#24252a]" style={{ borderBottom: `1px solid ${C.border}` }}>
+                    <a key={i} href={n.link} target="_blank" rel="noopener noreferrer" className="block px-3 py-2 hover:bg-paper/15" style={{ borderBottom: `1px solid ${C.border}` }}>
                         <div className="flex items-start gap-2">
                             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: n.label === 'positive' ? C.up : n.label === 'negative' ? C.down : C.muted }} />
                             <span className="text-[12px] leading-5" style={{ color: C.text }}>{n.title}</span>

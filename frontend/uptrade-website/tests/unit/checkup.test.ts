@@ -4,6 +4,8 @@ import { estimateFees } from '@/lib/checkup/fees'
 import { parseTrades, TradeFileError, type Fill } from '@/lib/checkup/parse'
 import { sampleCsv } from '@/lib/checkup/sample'
 import { buildTrades } from '@/lib/checkup/trades'
+import { headline } from '@/lib/checkup/words'
+import { money } from '@/lib/currency'
 
 const HEAD = 'symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time'
 let n = 0
@@ -37,6 +39,40 @@ describe('reading the file', () => {
         expect(() => parseTrades(['symbol,trade_date,quantity\nINFY,2026-01-05,1'])).toThrow(/trade type.*price/)
         expect(() => parseTrades([HEAD])).toThrow(/No trades/)
         expect(() => parseTrades([file(row('INFY', 'buy', 1, 1, '2026-02-31', '10:00:00'))])).toThrow(/No trades/)
+    })
+})
+
+describe('currency and fees in the file', () => {
+    const HEADER = 'symbol,trade_date,trade_type,quantity,price,currency,commission,trade_id,order_execution_time'
+    const usd = (side: string, qty: number, price: number, fee: string, time: string, currency = 'USD') => `ACME,2026-05-04,${side},${qty},${price},${currency},${fee},T${++n},2026-05-04T${time}`
+
+    it('uses the broker’s own fees and currency instead of estimating', () => {
+        const r = analyze(parseTrades([[HEADER, usd('buy', 100, 50, '-1.25', '10:00:00'), usd('sell', 100, 52, '1.25', '11:00:00')].join('\n')]))
+        expect(r).toMatchObject({ currency: 'USD', feesFromFile: true, gross: 200, fees: 2.5, net: 197.5 })
+        expect(headline(r)).toBe('You made $200 on your trades and kept $198 after fees.')
+    })
+
+    it('shares one fill’s fee between the two trades it belongs to', () => {
+        const r = analyze(parseTrades([[HEADER, usd('buy', 100, 50, '1', '10:00:00'), usd('sell', 200, 52, '4', '11:00:00'), usd('buy', 100, 51, '1', '12:00:00')].join('\n')]))
+        expect(r.trades).toBe(2)
+        expect(r.fees).toBeCloseTo(6, 6)
+    })
+
+    it('still reads a file with no currency column as rupees, with estimated fees', () => {
+        const r = analyze(parseTrades([file(row('INFY', 'buy', 10, 100, '2026-01-05', '10:00:00'), row('INFY', 'sell', 10, 110, '2026-01-05', '11:00:00'))]))
+        expect(r).toMatchObject({ currency: 'INR', feesFromFile: false })
+        expect(r.fees).toBeGreaterThan(0)
+    })
+
+    it('refuses to add different currencies together', () => {
+        expect(() => parseTrades([[HEADER, usd('buy', 1, 50, '1', '10:00:00'), usd('sell', 1, 50, '1', '10:05:00', 'AED')].join('\n')])).toThrow(/mixes currencies/)
+        expect(() => parseTrades([[HEADER, usd('buy', 1, 50, '1', '10:00:00', 'EUR')].join('\n')])).toThrow(/EUR/)
+    })
+
+    it('writes amounts the way each currency is written', () => {
+        expect([money(1234567, 'USD'), money(1234567, 'INR'), money(1234567, 'AED')]).toEqual(['$1,234,567', '₹12,34,567', 'AED\u00a01,234,567'])
+        expect(money(-42.4, 'USD')).toBe('−\u2060$42')
+        expect(money(-0.2, 'USD')).toBe('$0')
     })
 })
 

@@ -2,29 +2,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* TradingView Color Palette */
 :root {
-  /* TradingView Dark Theme Colors */
-  --tv-bg-dark: #131722;
-  --tv-bg-darker: #0b0e14;
-  --tv-surface: #1e222d;
-  --tv-surface-hover: #2a2e39;
-  --tv-border: #363a45;
-  --tv-border-light: #2f333c;
-  --tv-blue: #2962FF;
-  --tv-blue-hover: #3578ff;
-  --tv-green: #089981;
-  --tv-green-bg: rgba(8, 153, 129, 0.2);
-  --tv-red: #f23645;
-  --tv-text: #d1d4dc;
-  --tv-text-primary: #ffffff;
-  --tv-text-muted: #787b86;
-  --tv-text-secondary: #868993;
-}
-
-:root {
-  --background: oklch(0.05 0 0);
-  --foreground: oklch(0.98 0 0);
+  --background: #000;
+  --foreground: #fff;
   --card: oklch(0.08 0 0);
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.08 0 0);
@@ -41,7 +21,7 @@
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(0.2 0 0);
   --input: oklch(0.15 0 0);
-  --ring: oklch(0.7 0.15 142);
+  --ring: #ffd60a;
   --chart-1: oklch(0.7 0.15 142);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.5 0.07 227.392);
@@ -59,8 +39,8 @@
 }
 
 .dark {
-  --background: oklch(0.05 0 0);
-  --foreground: oklch(0.98 0 0);
+  --background: #000;
+  --foreground: #fff;
   --card: oklch(0.08 0 0);
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.08 0 0);
@@ -77,7 +57,7 @@
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(0.2 0 0);
   --input: oklch(0.15 0 0);
-  --ring: oklch(0.7 0.15 142);
+  --ring: #ffd60a;
   --chart-1: oklch(0.7 0.15 142);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.5 0.07 227.392);
@@ -93,10 +73,23 @@
   --sidebar-ring: oklch(0.7 0.15 142);
 }
 
+/* UpTrade's own colours. Every page uses these names, so a colour changes in one place.
+   Coral leads (and marks losses), yellow is only for things you click, green is gains.
+   Canvas and chart code can't read these: keep lib/theme.ts in step. */
+@theme {
+  --color-ink: #000000;
+  --color-panel: #121212;
+  --color-paper: #ffffff;
+  --color-coral: #ff6f59;
+  --color-yellow: #ffd60a;
+  --color-green: #1fcb72;
+}
+
+/* One typeface for everything. The old "display" and "mono" class names still work and map to it. */
 @theme inline {
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-code), ui-monospace, monospace;
-  --font-display: var(--font-ut-display), var(--font-body), sans-serif;
+  --font-mono: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-script: "Dancing Script", cursive;
   --font-handwriting: "Caveat", cursive;
   --color-background: var(--background);
@@ -149,6 +142,30 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  .font-display {
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  /* Digits of equal width, so columns of figures line up */
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  em {
+    font-style: normal;
+  }
+
+  /* The page behind the full-screen menu stays put */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :is(p, li) em {
+    font-weight: 600;
   }
 }
 

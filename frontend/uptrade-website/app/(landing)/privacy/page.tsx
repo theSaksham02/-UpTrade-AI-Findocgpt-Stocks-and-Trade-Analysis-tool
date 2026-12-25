@@ -15,7 +15,7 @@ export default function PrivacyPage() {
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
                     <LegalTitle updated="December 25, 2026">Privacy Policy</LegalTitle>
-                    <div className="text-[#a3a29c] leading-relaxed space-y-6">
+                    <div className="text-paper/65 leading-relaxed space-y-6">
                         <p>
                             UpTrade is run by {ENTITY}, who are responsible for the personal data described here. We collect
                             as little as we can: the terminal works without an account, and an account exists only to sync your
@@ -25,27 +25,27 @@ export default function PrivacyPage() {
                         <LegalSection title="1. What we collect">
                             <LegalList>
                                 <li>
-                                    <strong className="text-[#ecebe6]">Account details</strong> &mdash; if you sign up: your email
+                                    <strong className="text-paper">Account details</strong> &mdash; if you sign up: your email
                                     address and a password, which our authentication provider stores only as a hash. If you sign in
                                     with Google, we receive your email address and basic profile from Google.
                                 </li>
                                 <li>
-                                    <strong className="text-[#ecebe6]">Your watchlist</strong> &mdash; if you are signed in, the list
+                                    <strong className="text-paper">Your watchlist</strong> &mdash; if you are signed in, the list
                                     of ticker symbols you save, linked to your account.
                                 </li>
                                 <li>
-                                    <strong className="text-[#ecebe6]">Technical data</strong> &mdash; our hosting provider records
+                                    <strong className="text-paper">Technical data</strong> &mdash; our hosting provider records
                                     standard request logs (IP address, browser user agent, page or API path, time). Our analytics
                                     record page views and performance metrics without cookies and without identifying you.
                                 </li>
                                 <li>
-                                    <strong className="text-[#ecebe6]">Error reports</strong> &mdash; when something breaks, an error
+                                    <strong className="text-paper">Error reports</strong> &mdash; when something breaks, an error
                                     report may be sent to our error-monitoring provider with the error details, the page, and your
                                     browser and device type. We configure it not to collect cookies, request contents or account
                                     details.
                                 </li>
                                 <li>
-                                    <strong className="text-[#ecebe6]">Symbols you look up</strong> &mdash; sent to our servers so we
+                                    <strong className="text-paper">Symbols you look up</strong> &mdash; sent to our servers so we
                                     can fetch market data for them. We don&rsquo;t link lookups to your account, apart from the
                                     watchlist you choose to save.
                                 </li>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
                                 We don&rsquo;t collect payment details (the beta is free) and we don&rsquo;t connect to brokerage accounts.
                             </p>
                             <p>
-                                <strong className="text-[#ecebe6]">The trader check-up</strong> reads the trade file you choose inside your
+                                <strong className="text-paper">The trader check-up</strong> reads the trade file you choose inside your
                                 browser. The file, your trades and the report are not sent to us or saved, and they are gone when you
                                 close or reload the page.
                             </p>
@@ -75,10 +75,10 @@ export default function PrivacyPage() {
 
                         <LegalSection title="3. Who processes it for us">
                             <LegalList>
-                                <li><strong className="text-[#ecebe6]">Supabase</strong> &mdash; authentication and the database that stores your email and watchlist (United States).</li>
-                                <li><strong className="text-[#ecebe6]">Vercel</strong> &mdash; hosting, request logs, Web Analytics and Speed Insights (United States).</li>
-                                <li><strong className="text-[#ecebe6]">Sentry</strong> &mdash; error monitoring, when enabled (United States).</li>
-                                <li><strong className="text-[#ecebe6]">Google</strong> &mdash; only if you choose to sign in with Google.</li>
+                                <li><strong className="text-paper">Supabase</strong> &mdash; authentication and the database that stores your email and watchlist (United States).</li>
+                                <li><strong className="text-paper">Vercel</strong> &mdash; hosting, request logs, Web Analytics and Speed Insights (United States).</li>
+                                <li><strong className="text-paper">Sentry</strong> &mdash; error monitoring, when enabled (United States).</li>
+                                <li><strong className="text-paper">Google</strong> &mdash; only if you choose to sign in with Google.</li>
                             </LegalList>
                             <p>
                                 Market data is requested from Yahoo Finance by our servers; we don&rsquo;t send your personal data to
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
                             <p>
                                 Chart, layout and indicator preferences, and the watchlist when you are signed out, are saved in your
                                 browser&rsquo;s local storage and never leave your device unless you sign in to sync the watchlist.
-                                Sign-in uses cookies. See the <Link href="/cookies" className="text-[#e8b04a] hover:underline">Cookie Policy</Link>.
+                                Sign-in uses cookies. See the <Link href="/cookies" className="text-yellow hover:underline">Cookie Policy</Link>.
                             </p>
                         </LegalSection>
 

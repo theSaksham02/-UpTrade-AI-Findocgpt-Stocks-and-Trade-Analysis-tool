@@ -16,9 +16,9 @@ export type Tool = 'cursor' | 'trend' | 'hline'
 
 export const INDICATOR_META: Record<IndicatorKey, { label: string; color: string; pane?: boolean }> = {
     vol: { label: 'Volume', color: C.muted },
-    sma20: { label: 'SMA 20', color: C.yellow },
+    sma20: { label: 'SMA 20', color: C.blue },
     sma50: { label: 'SMA 50', color: C.accent },
-    sma200: { label: 'SMA 200', color: C.amber },
+    sma200: { label: 'SMA 200', color: C.neutral },
     ema20: { label: 'EMA 20', color: '#26c6da' },
     bb: { label: 'Bollinger Bands (20, 2)', color: '#c792ea' },
     rsi: { label: 'RSI 14', color: '#c792ea', pane: true },
@@ -101,8 +101,8 @@ export default function ChartPanel(props: Props) {
                 background: { type: ColorType.Solid, color: C.bg },
                 textColor: C.text,
                 fontSize: 11,
-                fontFamily: getComputedStyle(document.body).getPropertyValue('--font-code').trim() || 'ui-monospace, monospace',
-                panes: { separatorColor: C.border, separatorHoverColor: 'rgba(232,176,74,0.3)', enableResize: true },
+                fontFamily: getComputedStyle(document.body).getPropertyValue('--font-body').trim() || 'ui-monospace, monospace',
+                panes: { separatorColor: C.border, separatorHoverColor: 'rgba(255,214,10,0.3)', enableResize: true },
             },
             grid: { vertLines: { color: 'rgba(36,37,42,0.6)' }, horzLines: { color: 'rgba(36,37,42,0.6)' } },
             crosshair: {
@@ -239,7 +239,7 @@ export default function ChartPanel(props: Props) {
             main = chart.addSeries(LineSeries, { color: C.accent, lineWidth: 2, priceFormat })
             main.setData(data.map((d) => ({ time: d.time, value: d.close })))
         } else if (chartType === 'area') {
-            main = chart.addSeries(AreaSeries, { lineColor: C.accent, topColor: 'rgba(232,176,74,0.28)', bottomColor: 'rgba(232,176,74,0.02)', lineWidth: 2, priceFormat })
+            main = chart.addSeries(AreaSeries, { lineColor: C.accent, topColor: 'rgba(255,214,10,0.28)', bottomColor: 'rgba(255,214,10,0.02)', lineWidth: 2, priceFormat })
             main.setData(data.map((d) => ({ time: d.time, value: d.close })))
         } else if (chartType === 'bars') {
             main = chart.addSeries(BarSeries, { upColor: C.up, downColor: C.down, priceFormat })
@@ -289,7 +289,7 @@ export default function ChartPanel(props: Props) {
                 m.hist.flatMap((v, i) => (v == null ? [] : [{ time: ts(candles[i].time), value: v, color: v >= 0 ? 'rgba(63,185,127,0.6)' : 'rgba(229,83,75,0.6)' }])),
             )
             add(chart.addSeries(LineSeries, { color: C.accent, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.line, candles))
-            add(chart.addSeries(LineSeries, { color: C.amber, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.signal, candles))
+            add(chart.addSeries(LineSeries, { color: C.neutral, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.signal, candles))
             pane++
         }
         const panes = chart.panes()
@@ -307,7 +307,7 @@ export default function ChartPanel(props: Props) {
             const times = new Set(candles.map((c) => c.time))
             createSeriesMarkers(main, anomalies.filter((a) => times.has(a.time)).map((a) => (
                 a.kind === 'volume'
-                    ? { time: ts(a.time), position: 'belowBar' as const, shape: 'circle' as const, color: C.amber, size: 0.6 }
+                    ? { time: ts(a.time), position: 'belowBar' as const, shape: 'circle' as const, color: C.neutral, size: 0.6 }
                     : { time: ts(a.time), position: a.value > 0 ? 'belowBar' as const : 'aboveBar' as const, shape: a.value > 0 ? 'arrowUp' as const : 'arrowDown' as const, color: a.value > 0 ? C.up : C.down }
             )))
         }
