@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Logo } from './logo'
 
 const COLUMNS = [
     {
@@ -8,7 +9,7 @@ const COLUMNS = [
             { href: '/app', label: 'Terminal' },
             { href: '/markets', label: 'Markets' },
             { href: '/app/tradex', label: 'Strategy tester' },
-            { href: '/app/visualx', label: 'Sentiment' },
+            { href: '/app/visualx', label: 'News sentiment' },
             { href: '/pricing', label: 'Pricing' },
         ],
     },
@@ -17,8 +18,8 @@ const COLUMNS = [
         links: [
             { href: '/about', label: 'About' },
             { href: '/research', label: 'Research' },
-            { href: '/docs', label: 'Docs' },
-            { href: '/contact?topic=business', label: 'Work with us' },
+            { href: '/docs', label: 'How it works' },
+            { href: '/contact?topic=business', label: 'For brokers & researchers' },
             { href: '/contact', label: 'Contact' },
         ],
     },
@@ -35,37 +36,31 @@ const COLUMNS = [
 
 export function SiteFooter() {
     return (
-        <footer className="border-t border-[#ecebe6]/10 bg-[#0a0b0d]">
-            <div className="mx-auto max-w-[1400px] px-4 py-14 md:px-6">
-                <div className="grid gap-10 md:grid-cols-[1.6fr_repeat(3,1fr)]">
-                    <div className="max-w-xs">
-                        <Link href="/" className="flex items-baseline gap-1.5">
-                            <span className="font-display text-[28px] leading-none text-[#ecebe6]">UpTrade</span>
-                            <span className="h-1.5 w-1.5 bg-[#e8b04a]" />
-                        </Link>
-                        <p className="mt-4 text-sm leading-6 text-white/50">
-                            See what your trading habits cost you. Charts, forecasts and backtests included.
-                        </p>
+        <footer className="bg-coral text-ink">
+            <div className="mx-auto max-w-[1440px] px-4 pb-10 pt-16 md:px-8 md:pt-24">
+                <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
+                    <div>
+                        <Link href="/" aria-label="UpTrade home"><Logo /></Link>
+                        <p className="mt-5 max-w-xs text-xl font-semibold leading-snug tracking-[-0.01em]">See what your trading habits cost you.</p>
                     </div>
-                    {COLUMNS.map((c) => (
-                        <div key={c.title}>
-                            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#ecebe6]/45">{c.title}</h3>
-                            <ul className="mt-4 space-y-2.5">
-                                {c.links.map((l) => (
-                                    <li key={l.href + l.label}>
-                                        <Link href={l.href} className="text-sm text-white/50 hover:text-white">{l.label}</Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ))}
+                    <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+                        {COLUMNS.map((c) => (
+                            <div key={c.title}>
+                                <h2 className="font-semibold">{c.title}</h2>
+                                <ul className="mt-3">
+                                    {c.links.map((l) => <li key={l.href}><Link href={l.href} className="inline-block py-1.5 hover:underline hover:underline-offset-4">{l.label}</Link></li>)}
+                                </ul>
+                            </div>
+                        ))}
+                    </div>
                 </div>
-                <div className="mt-12 space-y-2 border-t border-white/10 pt-6 text-xs leading-5 text-white/40">
+                <div className="mt-16 max-w-4xl space-y-3 text-sm leading-6">
                     <p>
-                        Market data from Yahoo Finance and may be delayed. Forecasts, scores and backtests are model output
-                        for research and education only — not investment advice. Past performance does not predict future results.
+                        UpTrade is a research and education tool. It is not a broker or an investment adviser, and nothing here is
+                        investment advice. Forecasts, scores and backtests are model output. Past performance does not predict future results.
                     </p>
-                    <p>© {new Date().getFullYear()} UpTrade. Charts by TradingView Lightweight Charts™.</p>
+                    <p>Market data comes from Yahoo Finance and may be delayed. Charts by TradingView Lightweight Charts™.</p>
+                    <p>© {new Date().getFullYear()} UpTrade</p>
                 </div>
             </div>
         </footer>

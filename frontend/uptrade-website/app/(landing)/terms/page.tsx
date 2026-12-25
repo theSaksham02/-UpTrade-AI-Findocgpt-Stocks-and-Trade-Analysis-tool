@@ -15,7 +15,7 @@ export default function TermsPage() {
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
                     <LegalTitle>Terms of Service</LegalTitle>
-                    <div className="text-[#a3a29c] leading-relaxed space-y-6">
+                    <div className="text-paper/65 leading-relaxed space-y-6">
                         <p>
                             UpTrade is run by {ENTITY} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). These terms apply when you use the
                             UpTrade website, terminal and API routes (the &ldquo;Service&rdquo;). By using the Service you agree to them.
@@ -58,7 +58,7 @@ export default function TermsPage() {
                                 &mdash; is investment, financial, tax or legal advice, or a recommendation to buy, sell or hold anything.
                                 Forecasts are statistical estimates that are often wrong, and backtests are hypothetical. You are solely
                                 responsible for your own decisions. Read the full{' '}
-                                <Link href="/disclaimer" className="text-[#e8b04a] hover:underline">financial disclaimer</Link>.
+                                <Link href="/disclaimer" className="text-yellow hover:underline">financial disclaimer</Link>.
                             </p>
                         </LegalSection>
 

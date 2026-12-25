@@ -94,7 +94,7 @@ export default function AboutPage() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="text-lg text-[#868993] leading-relaxed"
+                        className="text-lg text-paper/60 leading-relaxed"
                     >
                         We watched retail traders lose to institutional speed.
                         UpTrade exists to close that gap.
@@ -105,7 +105,7 @@ export default function AboutPage() {
             {/* Founder Showcase - Image Carousel */}
             <section className="py-16 px-6">
                 <div className="max-w-4xl mx-auto">
-                    <h2 className="text-xs text-[#868993] font-mono uppercase tracking-wider mb-8">
+                    <h2 className="font-display text-3xl mb-8">
                         // Founder in Action
                     </h2>
 
@@ -116,7 +116,7 @@ export default function AboutPage() {
                     >
                         {/* Main Image Container */}
                         <motion.div
-                            className="relative aspect-[16/10] rounded-xl overflow-hidden border border-white/10 bg-[#13131f]"
+                            className="relative aspect-[16/10] rounded-xl overflow-hidden border border-white/10 bg-panel"
                             whileHover={{ scale: 1.01 }}
                             transition={{ duration: 0.3 }}
                         >
@@ -137,7 +137,7 @@ export default function AboutPage() {
                                         priority
                                     />
                                     {/* Gradient Overlay */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-transparent to-transparent" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-transparent" />
                                 </motion.div>
                             </AnimatePresence>
 
@@ -149,8 +149,8 @@ export default function AboutPage() {
                                 transition={{ delay: 0.3 }}
                             >
                                 <div className="flex items-center gap-2 mb-2">
-                                    <span className="w-2 h-2 bg-[#00d4ff] rounded-full animate-pulse" />
-                                    <span className="text-[#00d4ff] font-mono text-xs uppercase tracking-wider">
+                                    <span className="w-2 h-2 bg-yellow rounded-full animate-pulse" />
+                                    <span className="text-yellow text-sm">
                                         {founderImages[currentImage].context}
                                     </span>
                                 </div>
@@ -162,13 +162,13 @@ export default function AboutPage() {
                             {/* Navigation Arrows */}
                             <button
                                 onClick={prevImage}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0a0a0f]/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#00d4ff] hover:border-[#00d4ff] hover:text-[#0a0a0f]"
+                                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-ink/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-yellow hover:border-yellow hover:text-ink"
                             >
                                 <ChevronLeft className="w-5 h-5" />
                             </button>
                             <button
                                 onClick={nextImage}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0a0a0f]/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#00d4ff] hover:border-[#00d4ff] hover:text-[#0a0a0f]"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-ink/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-yellow hover:border-yellow hover:text-ink"
                             >
                                 <ChevronRight className="w-5 h-5" />
                             </button>
@@ -181,7 +181,7 @@ export default function AboutPage() {
                                     key={idx}
                                     onClick={() => setCurrentImage(idx)}
                                     className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImage
-                                            ? 'w-8 bg-[#00d4ff]'
+                                            ? 'w-8 bg-yellow'
                                             : 'w-1.5 bg-white/30 hover:bg-white/50'
                                         }`}
                                 />
@@ -193,7 +193,7 @@ export default function AboutPage() {
                             initial={{ opacity: 0, scale: 0.8 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 0.5 }}
-                            className="absolute -top-4 -right-4 bg-[#00d4ff] text-[#0a0a0f] px-3 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg shadow-[#00d4ff]/30"
+                            className="absolute -top-4 -right-4 bg-yellow text-ink px-3 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg shadow-yellow/30"
                         >
                             Live Pitch
                         </motion.div>
@@ -204,26 +204,26 @@ export default function AboutPage() {
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        className="mt-8 bg-[#13131f] border border-white/10 rounded-lg p-6 flex items-center gap-6"
+                        className="mt-8 bg-panel border border-white/10 rounded-lg p-6 flex items-center gap-6"
                     >
-                        <div className="w-16 h-16 bg-gradient-to-br from-[#00d4ff] to-[#7c3aed] rounded-lg flex items-center justify-center text-white font-bold font-mono text-xl">
+                        <div className="w-16 h-16 bg-gradient-to-br from-coral to-coral rounded-lg flex items-center justify-center text-white font-bold font-mono text-xl">
                             SM
                         </div>
                         <div className="flex-1">
                             <div className="text-white font-bold text-lg">Saksham Mishra</div>
-                            <div className="text-[#868993] text-sm">Founder & CEO</div>
-                            <div className="text-xs text-[#868993] mt-1 font-mono">
+                            <div className="text-paper/60 text-sm">Founder & CEO</div>
+                            <div className="text-xs text-paper/60 mt-1 font-mono">
                                 Building the future of trading intelligence
                             </div>
                         </div>
                         <div className="flex gap-3">
-                            <a href="https://linkedin.com" className="text-[#868993] hover:text-[#00d4ff] transition-colors">
+                            <a href="https://linkedin.com" className="text-paper/60 hover:text-yellow transition-colors">
                                 <Linkedin className="w-5 h-5" />
                             </a>
-                            <a href="https://twitter.com" className="text-[#868993] hover:text-[#00d4ff] transition-colors">
+                            <a href="https://twitter.com" className="text-paper/60 hover:text-yellow transition-colors">
                                 <Twitter className="w-5 h-5" />
                             </a>
-                            <a href="https://github.com" className="text-[#868993] hover:text-[#00d4ff] transition-colors">
+                            <a href="https://github.com" className="text-paper/60 hover:text-yellow transition-colors">
                                 <Github className="w-5 h-5" />
                             </a>
                         </div>
@@ -234,7 +234,7 @@ export default function AboutPage() {
             {/* Timeline */}
             <section className="py-16 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <h2 className="text-xs text-[#868993] font-mono uppercase tracking-wider mb-8">
+                    <h2 className="font-display text-3xl mb-8">
                         // Timeline
                     </h2>
                     <div className="space-y-8 border-l-2 border-white/10 pl-8">
@@ -247,10 +247,10 @@ export default function AboutPage() {
                                 transition={{ delay: idx * 0.1 }}
                                 className="relative"
                             >
-                                <div className="absolute -left-[41px] w-4 h-4 rounded-full bg-[#00d4ff] border-4 border-[#0a0a0f]" />
-                                <div className="text-[#00d4ff] font-mono text-sm mb-1">{item.year}</div>
+                                <div className="absolute -left-[41px] w-4 h-4 rounded-full bg-yellow border-4 border-ink" />
+                                <div className="text-yellow font-mono text-sm mb-1">{item.year}</div>
                                 <h3 className="text-white font-bold text-lg mb-2">{item.title}</h3>
-                                <p className="text-[#868993] text-sm leading-relaxed">{item.description}</p>
+                                <p className="text-paper/60 text-sm leading-relaxed">{item.description}</p>
                             </motion.div>
                         ))}
                     </div>
@@ -273,7 +273,7 @@ export default function AboutPage() {
                                 <div className="text-3xl md:text-4xl font-bold text-white font-mono">
                                     {stat.value}
                                 </div>
-                                <div className="text-sm text-[#868993] mt-1">{stat.label}</div>
+                                <div className="text-sm text-paper/60 mt-1">{stat.label}</div>
                             </motion.div>
                         ))}
                     </div>
@@ -283,29 +283,29 @@ export default function AboutPage() {
             {/* Tech Stack */}
             <section className="py-16 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <h2 className="text-xs text-[#868993] font-mono uppercase tracking-wider mb-8">
+                    <h2 className="font-display text-3xl mb-8">
                         // Tech Stack
                     </h2>
                     <motion.div
                         initial={{ opacity: 0 }}
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
-                        className="bg-[#13131f] border border-white/10 rounded-lg overflow-hidden"
+                        className="bg-panel border border-white/10 rounded-lg overflow-hidden"
                     >
-                        <div className="flex items-center gap-2 px-4 py-2 bg-[#0a0a0f] border-b border-white/10">
-                            <div className="w-3 h-3 rounded-full bg-[#ef4444]" />
-                            <div className="w-3 h-3 rounded-full bg-[#fbbf24]" />
-                            <div className="w-3 h-3 rounded-full bg-[#10b981]" />
-                            <span className="text-xs text-[#868993] font-mono ml-2">architecture.md</span>
+                        <div className="flex items-center gap-2 px-4 py-2 bg-ink border-b border-white/10">
+                            <div className="w-3 h-3 rounded-full bg-coral" />
+                            <div className="w-3 h-3 rounded-full bg-yellow" />
+                            <div className="w-3 h-3 rounded-full bg-green" />
+                            <span className="text-xs text-paper/60 font-mono ml-2">architecture.md</span>
                         </div>
-                        <pre className="p-4 text-sm font-mono text-[#868993] overflow-x-auto whitespace-pre-wrap">
+                        <pre className="p-4 text-sm font-mono text-paper/60 overflow-x-auto whitespace-pre-wrap">
                             {techStack.split('\n').map((line, i) => {
                                 if (line.startsWith('# ')) {
                                     return <div key={i} className="text-white font-bold">{line}</div>;
                                 } else if (line.startsWith('## ')) {
-                                    return <div key={i} className="text-[#00d4ff] mt-4">{line}</div>;
+                                    return <div key={i} className="text-yellow mt-4">{line}</div>;
                                 } else if (line.startsWith('- ')) {
-                                    return <div key={i} className="text-[#868993] pl-2">{line}</div>;
+                                    return <div key={i} className="text-paper/60 pl-2">{line}</div>;
                                 }
                                 return <div key={i}>{line}</div>;
                             })}

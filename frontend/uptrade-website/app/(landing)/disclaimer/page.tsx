@@ -14,16 +14,16 @@ export default function DisclaimerPage() {
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
                     <LegalTitle updated="December 25, 2026">Financial Disclaimer</LegalTitle>
-                    <div className="bg-[#f23645]/10 border border-[#f23645] rounded-xl p-6 mb-8">
-                        <p className="text-[#f23645] font-bold mb-2">Risk Warning</p>
-                        <p className="text-[#d1d4dc]">
+                    <div className="bg-coral/10 border border-coral rounded-xl p-6 mb-8">
+                        <p className="text-coral font-bold mb-2">Risk Warning</p>
+                        <p className="text-paper/85">
                             Trading and investing in stocks, ETFs, options and cryptocurrencies involves substantial risk, and you
                             can lose more than you expect, including all of the money you put in. Crypto assets are especially
                             volatile and largely unregulated.
                         </p>
                     </div>
 
-                    <div className="text-[#a3a29c] leading-relaxed space-y-6">
+                    <div className="text-paper/65 leading-relaxed space-y-6">
                         <LegalSection title="Research and education only">
                             <p>
                                 Everything UpTrade shows &mdash; charts, indicators, ARIMA forecasts and their error bands, anomaly

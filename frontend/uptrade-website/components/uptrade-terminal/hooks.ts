@@ -1,5 +1,6 @@
 'use client'
 
+import { CORAL, GREEN, INK, PANEL, PAPER, YELLOW } from '@/lib/theme'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Quote } from '@/lib/market/types'
 
@@ -94,18 +95,18 @@ export function displaySymbol(s: string) {
     return s.replace(/-USD$/, 'USD').replace(/^\^/, '')
 }
 
-// UpTrade palette: warm ink and paper with an amber accent (shared with the marketing site)
+// The terminal's palette, built on the site's colours in lib/theme.ts
 export const C = {
-    bg: '#0e0f12',
-    panel: '#16171b',
-    border: '#24252a',
-    border2: '#33343a',
-    text: '#ecebe6',
-    muted: '#8b8a84',
-    up: '#3fb97f',
-    down: '#e5534b',
-    accent: '#e8b04a',
-    amber: '#d9733b',
-    purple: '#c792ea',
-    yellow: '#7aa2ff',
+    bg: INK,
+    panel: PANEL,
+    border: '#262626',
+    border2: '#3a3a3a',
+    text: PAPER,
+    muted: '#9a9a9a',
+    up: GREEN,
+    down: CORAL,
+    accent: YELLOW,
+    neutral: '#c9c9c9',
+    purple: '#b69cff',
+    blue: '#7aa2ff',
 }

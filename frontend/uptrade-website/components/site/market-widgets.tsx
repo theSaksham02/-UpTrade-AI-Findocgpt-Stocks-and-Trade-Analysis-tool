@@ -1,13 +1,14 @@
 'use client'
 
+import { CORAL, GREEN } from '@/lib/theme'
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { AreaSeries, ColorType, createChart, CrosshairMode, LineStyle, type UTCTimestamp } from 'lightweight-charts'
 import type { Quote } from '@/lib/market/types'
 import { displaySymbol, fmtPct, fmtPrice } from '@/components/uptrade-terminal/hooks'
 
-export const UP = '#22c55e'
-export const DOWN = '#ef4444'
+export const UP = GREEN
+export const DOWN = CORAL
 
 export type OverviewItem = { symbol: string; quote: Quote; spark: { time: number; value: number }[] }
 export type ScanItem = {
@@ -49,14 +50,14 @@ export function QuoteCard({ item }: { item: OverviewItem }) {
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-white">{q.name}</div>
-                    <div className="text-xs text-white/40">{displaySymbol(item.symbol)}</div>
+                    <div className="text-xs text-white/60">{displaySymbol(item.symbol)}</div>
                 </div>
-                <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${up ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${up ? 'bg-green/10 text-green' : 'bg-coral/10 text-coral'}`}>
                     {fmtPct(q.changePercent, 2, true)}
                 </span>
             </div>
             <div className="mt-3 font-mono text-xl font-medium tabular-nums text-white">
-                {fmtPrice(q.price)} <span className="text-xs text-white/40">{q.currency}</span>
+                {fmtPrice(q.price)} <span className="text-xs text-white/60">{q.currency}</span>
             </div>
             <Sparkline points={item.spark} up={item.spark.length > 1 ? item.spark[item.spark.length - 1].value >= item.spark[0].value : up} className="mt-2 h-12 w-full" />
         </Link>
@@ -79,7 +80,7 @@ export function HeroChart({ points }: { points: { time: number; value: number }[
             layout: {
                 background: { type: ColorType.Solid, color: 'transparent' },
                 textColor: 'rgba(255,255,255,0.45)',
-                fontFamily: getComputedStyle(document.body).getPropertyValue('--font-code').trim() || 'monospace',
+                fontFamily: getComputedStyle(document.body).getPropertyValue('--font-body').trim() || 'sans-serif',
                 fontSize: 11,
                 attributionLogo: false,
             },
@@ -88,8 +89,8 @@ export function HeroChart({ points }: { points: { time: number; value: number }[
             timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
             crosshair: {
                 mode: CrosshairMode.Magnet,
-                vertLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#1f2330' },
-                horzLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#1f2330' },
+                vertLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
+                horzLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
             },
             handleScroll: false,
             handleScale: false,

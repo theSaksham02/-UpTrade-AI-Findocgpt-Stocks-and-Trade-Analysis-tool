@@ -25,7 +25,7 @@ function stt(p: Product, f: Fill): number {
     return p === 'future' ? (now ? 0.05 : 0.02) : now ? 0.15 : 0.1
 }
 
-/** Estimated charges for the fills of one trade, in rupees */
+/** Estimated Zerodha charges for the fills of one trade, in rupees */
 export function estimateFees(fills: Fill[], product: Product): number {
     let taxes = 0, gstable = 0
     const orders = new Map<string, number>()

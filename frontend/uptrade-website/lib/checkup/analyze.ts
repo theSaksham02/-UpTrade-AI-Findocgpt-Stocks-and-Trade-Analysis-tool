@@ -1,3 +1,4 @@
+import type { Currency } from '@/lib/currency'
 import type { Kind, ParseResult } from './parse'
 import { buildTrades, type Trade, type TradesResult } from './trades'
 
@@ -34,6 +35,9 @@ export interface Limits {
 export interface Group { key: string; kind: Kind; side: Trade['side']; count: number; usualSize: number }
 
 export interface Report {
+    currency: Currency
+    /** Fees come from the file, not from our estimate */
+    feesFromFile: boolean
     trades: number
     days: number
     from: string
@@ -87,6 +91,20 @@ function normalCdf(z: number): number {
     return z < 0 ? p : 1 - p
 }
 
+/** Totals of `k` trades picked at random, over and over: what this trader's results look like with no habit in play */
+export function randomPicks(all: number[], k: number): number[] {
+    const n = all.length, rnd = random(n * 7919 + k), pool = [...all]
+    return Array.from({ length: SHUFFLES }, () => {
+        let total = 0
+        for (let i = 0; i < k; i++) {
+            const j = i + Math.floor(rnd() * (n - i))
+            const x = pool[j]; pool[j] = pool[i]; pool[i] = x
+            total += x
+        }
+        return total
+    })
+}
+
 /** How often would `k` trades picked at random total `observed` or worse? */
 export function chanceOfWorse(all: number[], k: number, observed: number): number {
     const n = all.length
@@ -95,20 +113,9 @@ export function chanceOfWorse(all: number[], k: number, observed: number): numbe
         const sd = Math.sqrt((k * v * (n - k)) / (n - 1))
         return sd ? normalCdf((observed - k * m) / sd) : 1
     }
-    const rnd = random(n * 7919 + k), pool = [...all]
     // Rounding differences must not decide a tie
     const limit = observed + Math.abs(observed) * 1e-9 + 1e-9
-    let hits = 0
-    for (let r = 0; r < SHUFFLES; r++) {
-        let total = 0
-        for (let i = 0; i < k; i++) {
-            const j = i + Math.floor(rnd() * (n - i))
-            const x = pool[j]; pool[j] = pool[i]; pool[i] = x
-            total += x
-        }
-        if (total <= limit) hits++
-    }
-    return (hits + 1) / (SHUFFLES + 1)
+    return (randomPicks(all, k).filter((total) => total <= limit).length + 1) / (SHUFFLES + 1)
 }
 
 function habit(id: HabitId, trades: Trade[], flagged: boolean[]): Habit {
@@ -140,7 +147,7 @@ function countSpreadLegs(trades: Trade[]): number {
 }
 
 export function analyze(parsed: ParseResult): Report {
-    const { trades, unclosed, soldFromBefore } = buildTrades(parsed.fills)
+    const { trades, unclosed, soldFromBefore } = buildTrades(parsed.fills, parsed.hasFees)
     const { hasTimes, skipped } = parsed
 
     // Trades per day, and each trade's place in its day
@@ -192,6 +199,8 @@ export function analyze(parsed: ParseResult): Report {
 
     const gross = trades.reduce((s, t) => s + t.gross, 0), fees = trades.reduce((s, t) => s + t.fees, 0)
     return {
+        currency: parsed.currency,
+        feesFromFile: parsed.hasFees,
         trades: trades.length,
         days: perDay.size,
         from: parsed.fills[0].day,
@@ -205,7 +214,7 @@ export function analyze(parsed: ParseResult): Report {
         groups: [...groups.entries()]
             .map(([key, ts]) => ({ key, kind: ts[0].kind, side: ts[0].side, count: ts.length, usualSize: median(ts.slice(-SIZE_HISTORY).map((t) => t.size)) }))
             .sort((a, b) => b.count - a.count),
-        notes: { unclosed, soldFromBefore, skipped, spreadLegs: countSpreadLegs(trades), oldTaxRates: parsed.fills[0].day < '2024-10-01' },
+        notes: { unclosed, soldFromBefore, skipped, spreadLegs: countSpreadLegs(trades), oldTaxRates: !parsed.hasFees && parsed.fills[0].day < '2024-10-01' },
     }
 }
 

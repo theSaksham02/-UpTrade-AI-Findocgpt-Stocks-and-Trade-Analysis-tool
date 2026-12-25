@@ -2,14 +2,10 @@
 
 import { useEffect, useRef } from 'react'
 import { AreaSeries, ColorType, createChart, CrosshairMode, LineSeries, LineStyle, type IChartApi, type UTCTimestamp } from 'lightweight-charts'
+import { PAPER, YELLOW } from '@/lib/theme'
 
-export const INK = '#0a0b0d'
-export const PAPER = '#ecebe6'
-export const MUTED = 'rgba(236,235,230,0.5)'
-export const RULE = 'rgba(236,235,230,0.1)'
-export const AMBER = '#e8b04a'
-export const UP = '#3fb97f'
-export const DOWN = '#e5534b'
+const MUTED = 'rgba(255,255,255,0.55)'
+const RULE = 'rgba(255,255,255,0.1)'
 
 type Pt = { time: number; value: number }
 const ts = (p: Pt) => ({ time: p.time as UTCTimestamp, value: p.value })
@@ -20,7 +16,7 @@ function baseChart(el: HTMLElement, opts: { interactive?: boolean; percent?: boo
         layout: {
             background: { type: ColorType.Solid, color: 'transparent' },
             textColor: MUTED,
-            fontFamily: getComputedStyle(document.body).getPropertyValue('--font-code').trim() || 'monospace',
+            fontFamily: getComputedStyle(document.body).getPropertyValue('--font-body').trim() || 'sans-serif',
             fontSize: 11,
             attributionLogo: false,
         },
@@ -29,8 +25,8 @@ function baseChart(el: HTMLElement, opts: { interactive?: boolean; percent?: boo
         timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
         crosshair: {
             mode: CrosshairMode.Magnet,
-            vertLine: { color: 'rgba(236,235,230,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#22242a' },
-            horzLine: { color: 'rgba(236,235,230,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#22242a' },
+            vertLine: { color: 'rgba(255,255,255,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
+            horzLine: { color: 'rgba(255,255,255,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
         },
         handleScroll: !!opts.interactive,
         handleScale: !!opts.interactive,
@@ -45,16 +41,16 @@ export function ForecastChart({ history, forecast }: { history: Pt[]; forecast: 
         if (!ref.current || history.length < 2) return
         const chart = baseChart(ref.current)
         chart.addSeries(AreaSeries, {
-            lineColor: PAPER, lineWidth: 2, topColor: 'rgba(236,235,230,0.10)', bottomColor: 'rgba(236,235,230,0)',
+            lineColor: PAPER, lineWidth: 2, topColor: 'rgba(255,255,255,0.10)', bottomColor: 'rgba(255,255,255,0)',
             priceLineVisible: false, lastValueVisible: true,
         }).setData(history.map(ts))
         if (forecast.length) {
             const last = history[history.length - 1]
             const line = (k: 'value' | 'lower' | 'upper') => [ts(last), ...forecast.map((f) => ({ time: f.time as UTCTimestamp, value: f[k] }))]
-            const band = { color: 'rgba(232,176,74,0.55)', lineWidth: 1 as const, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }
+            const band = { color: 'rgba(255,214,10,0.55)', lineWidth: 1 as const, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }
             chart.addSeries(LineSeries, band).setData(line('upper'))
             chart.addSeries(LineSeries, band).setData(line('lower'))
-            chart.addSeries(LineSeries, { color: AMBER, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false }).setData(line('value'))
+            chart.addSeries(LineSeries, { color: YELLOW, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false }).setData(line('value'))
         }
         chart.timeScale().fitContent()
         return () => chart.remove()

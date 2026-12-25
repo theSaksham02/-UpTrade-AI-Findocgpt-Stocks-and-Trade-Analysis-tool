@@ -15,7 +15,7 @@ export default function CookiesPage() {
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
                     <LegalTitle>Cookie Policy</LegalTitle>
-                    <div className="text-[#a3a29c] leading-relaxed space-y-6">
+                    <div className="text-paper/65 leading-relaxed space-y-6">
                         <p>
                             UpTrade uses a small number of cookies to keep you signed in, and your browser&rsquo;s local storage to
                             remember chart preferences. We don&rsquo;t use advertising cookies or cross-site tracking.
@@ -24,8 +24,8 @@ export default function CookiesPage() {
                         <LegalSection title="Sign-in cookies (strictly necessary)">
                             <p>
                                 When you sign in, our authentication provider, Supabase, sets cookies whose names start with{' '}
-                                <code className="font-mono text-[#ecebe6]">sb-</code> (for example{' '}
-                                <code className="font-mono text-[#ecebe6]">sb-&hellip;-auth-token</code>). They hold your session so
+                                <code className="font-mono text-paper">sb-</code> (for example{' '}
+                                <code className="font-mono text-paper">sb-&hellip;-auth-token</code>). They hold your session so
                                 you stay signed in and so your watchlist can sync. They are removed when you sign out or the session
                                 expires. If you never sign in, they aren&rsquo;t set.
                             </p>
@@ -34,7 +34,7 @@ export default function CookiesPage() {
                         <LegalSection title="Local storage (preferences)">
                             <p>
                                 The terminal saves settings in your browser under keys starting with{' '}
-                                <code className="font-mono text-[#ecebe6]">uptrade.</code>:
+                                <code className="font-mono text-paper">uptrade.</code>:
                             </p>
                             <LegalList>
                                 <li>chart layout, interval, scale and which charts are open;</li>
@@ -60,7 +60,7 @@ export default function CookiesPage() {
                             </p>
                             <p>
                                 More on how we handle data is in the{' '}
-                                <Link href="/privacy" className="text-[#e8b04a] hover:underline">Privacy Policy</Link>. Questions:{' '}
+                                <Link href="/privacy" className="text-yellow hover:underline">Privacy Policy</Link>. Questions:{' '}
                                 {CONTACT}.
                             </p>
                         </LegalSection>

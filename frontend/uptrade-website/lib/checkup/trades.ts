@@ -29,7 +29,8 @@ export interface TradesResult {
 
 interface Open { fills: Fill[]; qty: number; avg: number; size: number; addedToLoser: boolean }
 
-export function buildTrades(fills: Fill[]): TradesResult {
+/** `charged`: the file lists what the broker charged, so use that instead of an estimate */
+export function buildTrades(fills: Fill[], charged = false): TradesResult {
     const open = new Map<string, Open>()
     const trades: Trade[] = []
     let soldFromBefore = 0
@@ -49,11 +50,11 @@ export function buildTrades(fills: Fill[]): TradesResult {
         // Close first; anything left over opens a new position the other way
         if (pos && Math.sign(pos.qty) !== dir) {
             const used = Math.min(rest, Math.abs(pos.qty))
-            pos.fills.push({ ...fill, qty: used })
+            pos.fills.push(part(fill, used))
             pos.qty += dir * used
             rest -= used
             if (Math.abs(pos.qty) < 1e-9) {
-                trades.push(close(pos))
+                trades.push(close(pos, charged))
                 open.delete(fill.symbol)
                 pos = undefined
             }
@@ -61,7 +62,7 @@ export function buildTrades(fills: Fill[]): TradesResult {
         if (rest <= 1e-9) continue
 
         if (!pos) {
-            open.set(fill.symbol, { fills: [{ ...fill, qty: rest }], qty: dir * rest, avg: fill.price, size: rest * fill.price, addedToLoser: false })
+            open.set(fill.symbol, { fills: [part(fill, rest)], qty: dir * rest, avg: fill.price, size: rest * fill.price, addedToLoser: false })
             continue
         }
         const held = Math.abs(pos.qty)
@@ -70,7 +71,7 @@ export function buildTrades(fills: Fill[]): TradesResult {
         if (worse && later) pos.addedToLoser = true
         pos.avg = (pos.avg * held + fill.price * rest) / (held + rest)
         pos.qty += dir * rest
-        pos.fills.push({ ...fill, qty: rest })
+        pos.fills.push(part(fill, rest))
         pos.size = Math.max(pos.size, Math.abs(pos.qty) * pos.avg)
     }
 
@@ -86,11 +87,14 @@ export function buildTrades(fills: Fill[]): TradesResult {
     return { trades, unclosed, soldFromBefore }
 }
 
-function close(p: Open): Trade {
+/** Some of a fill, with its share of the fee */
+const part = (f: Fill, qty: number): Fill => ({ ...f, qty, ...(f.fee === undefined ? {} : { fee: (f.fee * qty) / f.qty }) })
+
+function close(p: Open, charged: boolean): Trade {
     const first = p.fills[0], last = p.fills[p.fills.length - 1]
     const gross = p.fills.reduce((s, f) => s + (f.side === 'sell' ? 1 : -1) * f.qty * f.price, 0)
     const product = first.kind !== 'equity' ? first.kind : first.day === last.day ? 'intraday' : 'delivery'
-    const fees = estimateFees(p.fills, product)
+    const fees = charged ? p.fills.reduce((s, f) => s + (f.fee ?? 0), 0) : estimateFees(p.fills, product)
     return {
         symbol: first.symbol, kind: first.kind, side: first.side === 'buy' ? 'long' : 'short',
         openTime: first.time, closeTime: last.time, day: first.day,
