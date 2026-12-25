@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ColorType, LineSeries, createChart, type UTCTimestamp } from 'lightweight-charts'
 import { ExternalLink } from 'lucide-react'
+import { price } from '@/lib/currency'
+import type { Quote } from '@/lib/market/types'
 import type { Analysis, BacktestResult, Strategy } from '@/lib/model/uptrade'
-import { C, displaySymbol, fmtPct, fmtPrice, useApi } from './hooks'
+import { C, displaySymbol, fmtPct, useApi } from './hooks'
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
     <div className="p-4 text-center text-xs" style={{ color: C.muted }}>{children}</div>
@@ -33,11 +35,11 @@ const SIGNAL_COLOR: Record<string, string> = { 'Strong Buy': C.up, Buy: C.up, Ho
 // UpTrade AI (model output)
 // ------------------------------------------------------------
 export function AIPanel({ symbol }: { symbol: string }) {
-    const { data, error, loading } = useApi<{ analysis: Analysis; disclaimer: string }>(`/api/model/analyze?symbol=${encodeURIComponent(symbol)}`)
+    const { data, error, loading } = useApi<{ quote: Quote; analysis: Analysis; disclaimer: string }>(`/api/model/analyze?symbol=${encodeURIComponent(symbol)}`)
     if (loading && !data) return <Empty>Running UpTrade model on {displaySymbol(symbol)}…</Empty>
     if (error) return <Empty><span style={{ color: C.down }}>{error}</span></Empty>
     if (!data) return null
-    const a = data.analysis
+    const a = data.analysis, q = data.quote
     const end = a.forecast[a.forecast.length - 1]
     const stanceColor = a.stance === 'Bullish' ? C.up : a.stance === 'Bearish' ? C.down : C.neutral
 
@@ -81,9 +83,9 @@ export function AIPanel({ symbol }: { symbol: string }) {
                 </div>
                 <p className="text-[12px] leading-5" style={{ color: C.text }}>{a.recommendation.reason}</p>
                 <div className="grid grid-cols-3 gap-2">
-                    <Stat label="Last" value={fmtPrice(a.lastPrice)} />
-                    <Stat label="Target" value={fmtPrice(end.value)} />
-                    <Stat label="95% band" value={`${fmtPrice(end.lower)}–${fmtPrice(end.upper)}`} />
+                    <Stat label="Last" value={price(a.lastPrice, q)} />
+                    <Stat label="Target" value={price(end.value, q)} />
+                    <Stat label="95% band" value={`${price(end.lower, q)}–${price(end.upper, q)}`} />
                 </div>
                 <div className="text-[11px]" style={{ color: C.muted }}>
                     ARIMA({a.model.order.join(',')}) fitted on the last {a.model.trainingBars} daily closes. Wide bands mean low confidence.

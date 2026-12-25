@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Copy, FileUp, Lock } from 'lucide-react'
-import { money } from '@/lib/currency'
+import { CURRENCIES, money, type Currency } from '@/lib/currency'
 import { analyze, checkNext, type Report } from '@/lib/checkup/analyze'
 import { RATES_CHECKED, RATES_URL } from '@/lib/checkup/fees'
-import { parseTrades, TradeFileError } from '@/lib/checkup/parse'
+import { parseTrades, TradeFileError, type ParseResult } from '@/lib/checkup/parse'
 import { sampleCsv } from '@/lib/checkup/sample'
 import { day, duration, HABIT_TITLE, habitLine, headline, pct, plural, reportText } from '@/lib/checkup/words'
 import { FeeBar, HabitRow } from './checkup-parts'
+import { useConverted, useFileCurrency } from './currency'
 
 const MAX_BYTES = 25 * 1024 * 1024
 const label = 'text-sm text-paper/60'
@@ -18,6 +19,7 @@ const field = 'mt-1.5 w-full rounded-md border border-paper/20 bg-ink px-3 py-2.
 type State =
     | { step: 'start'; error?: string }
     | { step: 'reading' }
+    | { step: 'ask'; texts: string[]; parsed: ParseResult; names: string[] }
     | { step: 'done'; report: Report; demo: boolean; names: string[] }
 
 export function Checkup() {
@@ -30,8 +32,9 @@ export function Checkup() {
             const texts = await read()
             // Let "Reading…" paint before the calculation holds the page
             await new Promise((r) => setTimeout(r, 30))
-            const report = analyze(parseTrades(texts))
-            setState({ step: 'done', report, demo, names })
+            const parsed = parseTrades(texts)
+            if (!parsed.currency || parsed.fees === 'unknown') return setState({ step: 'ask', texts, parsed, names })
+            setState({ step: 'done', report: analyze(parsed), demo, names })
         } catch (e) {
             // Never pass file contents on: only our own messages are shown, and nothing is logged
             setState({ step: 'start', error: e instanceof TradeFileError ? e.message : 'We couldn’t read that file. Try downloading it again as CSV.' })
@@ -51,13 +54,15 @@ export function Checkup() {
         if (new URLSearchParams(window.location.search).get('demo') === '1') openDemo()
     }, [openDemo])
 
-    const done = state.step === 'done'
-    // Move focus to the report but show it from the top, so the "made-up trades" label is never scrolled past
+    useFileCurrency(state.step === 'done' ? state.report.currency : null)
+
+    const moved = state.step === 'done' || state.step === 'ask' ? state.step : null
+    // Move focus to the new view but show it from the top, so the "made-up trades" label is never scrolled past
     useEffect(() => {
-        if (!done) return
+        if (!moved) return
         top.current?.focus({ preventScroll: true })
         window.scrollTo(0, 0)
-    }, [done])
+    }, [moved])
 
     return (
         <div className="min-h-screen bg-ink text-paper">
@@ -66,11 +71,56 @@ export function Checkup() {
                     <div ref={top} tabIndex={-1} className="outline-none">
                         <ReportView report={state.report} demo={state.demo} names={state.names} onReset={() => setState({ step: 'start' })} />
                     </div>
+                ) : state.step === 'ask' ? (
+                    <div ref={top} tabIndex={-1} className="outline-none">
+                        <Ask {...state} onReset={() => setState({ step: 'start' })} onDone={(report) => setState({ step: 'done', report, demo: false, names: state.names })} />
+                    </div>
                 ) : (
                     <Start error={state.step === 'start' ? state.error : undefined} busy={state.step === 'reading'} onFiles={openFiles} onDemo={openDemo} />
                 )}
             </div>
         </div>
+    )
+}
+
+/** Some files don't say what currency they are in, or what the trades cost. Asking beats guessing. */
+function Ask({ texts, parsed, names, onDone, onReset }: { texts: string[]; parsed: ParseResult; names: string[]; onDone: (r: Report) => void; onReset: () => void }) {
+    const [picked, setPicked] = useState<Currency | null>(null)
+    const [cost, setCost] = useState('')
+    const currency = parsed.currency ?? picked
+    const ready = currency && cost !== '' && Number.isFinite(Number(cost))
+    // Read again with the answer: it also settles whether 3/4 is in March or April
+    const finish = (perOrder?: number) => currency && onDone(analyze(parsed.currency ? parsed : parseTrades(texts, currency), perOrder))
+
+    return (
+        <form onSubmit={(e) => { e.preventDefault(); if (ready) finish(Number(cost)) }} className="max-w-xl">
+            <p className="text-sm text-paper/70">{names.join(', ')} · {plural(parsed.fills.length, 'order line')} read</p>
+            <h1 className="mt-4 font-display text-4xl leading-[1.05] md:text-6xl">{parsed.currency ? 'One thing the file doesn’t say' : 'Two things the file doesn’t say'}</h1>
+
+            {!parsed.currency && (
+                <fieldset className="mt-10">
+                    <legend className="text-[17px] font-semibold">Which currency are the prices in?</legend>
+                    <div className="mt-3 flex gap-2">
+                        {CURRENCIES.map((c) => (
+                            <label key={c} className="cursor-pointer rounded-full border border-paper/40 px-5 py-2.5 font-semibold hover:border-paper has-[:checked]:border-yellow has-[:checked]:bg-yellow has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-paper">
+                                <input type="radio" name="file-currency" value={c} checked={picked === c} onChange={() => setPicked(c)} className="sr-only" />{c}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            )}
+
+            <label className="mt-10 block text-[17px] font-semibold">What do you pay per order{currency ? `, in ${currency}` : ''}?
+                <span className="mt-1 block text-[15px] font-normal leading-7 text-paper/70">Commission and fees together, for one buy or one sell. Write 0 if you pay nothing.</span>
+                <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ''))} className={`${field} max-w-[220px] font-normal`} />
+            </label>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+                <button type="submit" disabled={!ready} className="rounded-full bg-yellow px-6 py-3 font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:bg-paper/25 disabled:text-paper">See my report</button>
+                {currency === 'INR' && <button type="button" onClick={() => finish()} className="rounded-full border border-paper/40 px-6 py-3 font-semibold hover:bg-paper/10">Estimate with Zerodha’s rates</button>}
+                <button type="button" onClick={onReset} className="py-3 text-paper/70 underline underline-offset-4 hover:text-paper sm:px-3">Choose another file</button>
+            </div>
+        </form>
     )
 }
 
@@ -108,21 +158,28 @@ function Start({ error, busy, onFiles, onDemo }: { error?: string; busy: boolean
 
             <div className="mt-14 grid gap-12 md:grid-cols-2">
                 <section>
-                    <h2 className="font-display text-3xl">Getting the file from Zerodha</h2>
-                    <ol className="mt-5 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
+                    <h2 className="font-display text-3xl">Getting the file</h2>
+                    <h3 className="mt-5 text-[17px] font-semibold">Interactive Brokers</h3>
+                    <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
+                        <li>Log in to Client Portal and open Performance &amp; Reports, then Statements.</li>
+                        <li>Pick Activity Statement, then a custom date range of up to 365 days.</li>
+                        <li>Download it as CSV, in English.</li>
+                    </ol>
+                    <h3 className="mt-8 text-[17px] font-semibold">Zerodha</h3>
+                    <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
                         <li>Log in to Console and open Reports, then Tradebook.</li>
                         <li>Pick the segment: Equity, or Futures &amp; Options.</li>
                         <li>Pick your dates, up to 365 days at a time.</li>
-                        <li>Download it as CSV. You can add several files here at once.</li>
+                        <li>Download it as CSV.</li>
                     </ol>
-                    <p className="mt-4 text-sm leading-6 text-paper/60">Another broker’s CSV works if it lists symbol, trade date, buy or sell, quantity and price for each trade.</p>
+                    <p className="mt-6 text-sm leading-6 text-paper/70">Another broker’s CSV works if it lists symbol, trade date, buy or sell, quantity and price for each trade, in dollars, dirhams or rupees. You can add several files at once.</p>
                 </section>
                 <section>
                     <h2 className="font-display text-3xl">What it won’t do</h2>
                     <ul className="mt-5 list-disc space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
                         <li>It won’t tell you what to buy or sell. It only describes trades you already made.</li>
                         <li>It won’t call something a bad habit on a handful of trades.</li>
-                        <li>It can’t see options that expired, because the file has no closing trade for them.</li>
+                        <li>It can’t see options that expired unless the file lists them. Interactive Brokers does. Zerodha doesn’t.</li>
                     </ul>
                 </section>
             </div>
@@ -130,12 +187,13 @@ function Start({ error, busy, onFiles, onDemo }: { error?: string; busy: boolean
     )
 }
 
-function ReportView({ report: r, demo, names, onReset }: { report: Report; demo: boolean; names: string[]; onReset: () => void }) {
+function ReportView({ report, demo, names, onReset }: { report: Report; demo: boolean; names: string[]; onReset: () => void }) {
+    const { report: r, note } = useConverted(report)
     const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
     const worst = r.habits.find((h) => h.verdict === 'clear')
 
     async function copy() {
-        try { await navigator.clipboard.writeText(reportText(r)); setCopied('yes') } catch { setCopied('failed') }
+        try { await navigator.clipboard.writeText(reportText(r, note)); setCopied('yes') } catch { setCopied('failed') }
     }
 
     if (!r.trades) {
@@ -168,6 +226,8 @@ function ReportView({ report: r, demo, names, onReset }: { report: Report; demo:
                     : 'No habit here stands out clearly from luck. That is a real result, not a missing one.'}
             </p>
 
+            {note && <p role="status" className="mt-4 max-w-2xl border-l-2 border-yellow pl-4 text-[15px] leading-7 text-paper/80">{note}</p>}
+
             <section className="mt-12" aria-labelledby="money">
                 <h2 id="money" className={label}>Where the money went</h2>
                 <FeeBar report={r} />
@@ -193,7 +253,7 @@ function ReportView({ report: r, demo, names, onReset }: { report: Report; demo:
                 <ul className="mt-6">{r.habits.map((h) => <HabitRow key={h.id} habit={h} limits={r.limits} currency={r.currency} />)}</ul>
             </section>
 
-            <NextTrade report={r} />
+            <NextTrade key={r.currency} report={r} />
             <Notes report={r} />
 
             {!demo && (
@@ -228,7 +288,7 @@ function NextTrade({ report }: { report: Report }) {
                 <label className="text-sm text-paper/75">Type
                     <select value={group} onChange={(e) => setGroup(e.target.value)} className={field}>{report.groups.map((g) => <option key={g.key} value={g.key}>{GROUP_LABEL[g.key]}</option>)}</select>
                 </label>
-                <label className="text-sm text-paper/75">Size (usually {money(usual, report.currency)})
+                <label className="text-sm text-paper/75">Size in {report.currency} (usually {money(usual, report.currency)})
                     <input inputMode="numeric" value={size} onChange={(e) => setSize(e.target.value.replace(/[^\d.]/g, ''))} className={field} />
                 </label>
                 {report.hasTimes && <>
@@ -252,12 +312,17 @@ function NextTrade({ report }: { report: Report }) {
 }
 
 function Notes({ report: r }: { report: Report }) {
-    const { unclosed, soldFromBefore, skipped, spreadLegs, oldTaxRates } = r.notes
+    const { unclosed, fromBefore, skipped, spreadLegs, oldTaxRates, guessedDates, exercised } = r.notes
+    const others = Object.entries(skipped.otherCurrencies)
     const notes = [
+        guessedDates && `Dates like 3/4 could be March or April. We read them ${guessedDates}. If that is wrong for this file, so is the report.`,
+        others.length > 0 && `A report covers one currency at a time, so these were left out: ${others.map(([c, n]) => `${plural(n, 'order line')} in ${c}`).join(', ')}.`,
+        exercised > 0 && `${plural(exercised, 'option order')} ended in exercise or assignment. Part of that result sits on the shares, not the option.`,
         unclosed.count > 0 && `${plural(unclosed.count, 'position has', 'positions have')} no closing trade, so ${unclosed.count === 1 ? 'it isn’t' : 'they aren’t'} counted.${unclosed.optionCount ? ` ${unclosed.optionCount} of these ${unclosed.optionCount === 1 ? 'is an option' : 'are options'} that may have expired${unclosed.optionPremiumPaid ? `; you paid ${money(unclosed.optionPremiumPaid, r.currency)} for the ones you bought, so your real loss could be larger` : ''}.` : ''}`,
         spreadLegs > 0 && `${plural(spreadLegs, 'option trade looks', 'option trades look')} like part of a spread. We judge each leg on its own, which can make a planned hedge look like a loss.`,
-        soldFromBefore > 0 && `${plural(soldFromBefore, 'sale')} of shares bought before this file starts ${soldFromBefore === 1 ? 'was' : 'were'} left out.`,
-        skipped.otherMarkets > 0 && `${plural(skipped.otherMarkets, 'currency or commodity row was', 'currency or commodity rows were')} left out. We cover NSE and BSE stocks, futures and options.`,
+        fromBefore > 0 && `${plural(fromBefore, 'order')} closed something you opened before this file starts, so ${fromBefore === 1 ? 'it was' : 'they were'} left out.`,
+        skipped.otherMarkets > 0 && `${plural(skipped.otherMarkets, 'order line was', 'order lines were')} left out. We cover stocks, futures and options, not currencies, commodities, bonds or futures with no contract size in the file.`,
+        skipped.notTrades > 0 && `${plural(skipped.notTrades, 'line')} such as dividends or transfers ${skipped.notTrades === 1 ? 'was' : 'were'} left out.`,
         skipped.duplicates > 0 && `${plural(skipped.duplicates, 'duplicate row was', 'duplicate rows were')} ignored.`,
         skipped.unreadable > 0 && `${plural(skipped.unreadable, 'row', 'rows')} couldn’t be read.`,
         !r.hasTimes && 'The file has no trade times, so we couldn’t check trading after a loss, trades per day or adding to losers.',
@@ -277,7 +342,7 @@ function Notes({ report: r }: { report: Report }) {
                 <h2 className="font-display text-3xl">How we work it out</h2>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-7 text-paper/70 marker:text-paper/40">
                     <li>One trade runs from opening a position until nothing is left.</li>
-                    {r.feesFromFile ? <li>Fees are the ones listed in the file.</li> : <li>Fees are estimates from <a href={RATES_URL} target="_blank" rel="noopener noreferrer" className="text-paper underline underline-offset-4">Zerodha’s published rates</a>, checked {RATES_CHECKED}. Your contract notes have the exact figures.</li>}
+                    {r.feesFrom === 'file' ? <li>Fees are the ones listed in the file.</li> : r.feesFrom === 'you' ? <li>Fees use the amount per order you gave us.</li> : <li>Fees are estimates from <a href={RATES_URL} target="_blank" rel="noopener noreferrer" className="text-paper underline underline-offset-4">Zerodha’s published rates</a>, checked {RATES_CHECKED}. Your contract notes have the exact figures.</li>}
                     <li>To test for luck, we pick the same number of your trades at random, 4,000 times. We say “unlikely to be luck” only if fewer than 1.25% of those picks did as badly.</li>
                     <li>A pattern is not proof of a cause, and past trades don’t predict future ones. This is not investment advice.</li>
                 </ul>

@@ -354,7 +354,7 @@ export default function ChartPanel(props: Props) {
             <div className="pointer-events-none absolute left-2 top-1.5 z-10 space-y-0.5 text-[11px] leading-4" style={{ color: C.text }}>
                 <div className="flex flex-wrap items-center gap-x-2">
                     <span className="font-semibold text-[13px]">{quote?.name ? `${quote.name}` : displaySymbol(symbol)}</span>
-                    <span style={{ color: C.muted }}>· {interval} · {quote?.exchange || '…'}</span>
+                    <span style={{ color: C.muted }}>· {interval} · {quote?.exchange || '…'}{quote && !symbol.startsWith('^') && ` · ${quote.currency}`}</span>
                     {bar && !compact && (
                         <span className="font-mono" style={{ color: up ? C.up : C.down }}>
                             <span style={{ color: C.muted }}>O</span>{fmtPrice(bar.open)} <span style={{ color: C.muted }}>H</span>{fmtPrice(bar.high)}{' '}

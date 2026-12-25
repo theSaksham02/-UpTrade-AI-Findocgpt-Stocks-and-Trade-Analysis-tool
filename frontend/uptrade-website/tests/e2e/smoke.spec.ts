@@ -51,6 +51,59 @@ test('check-up reads a trade file without sending it anywhere', async ({ page })
     expect(errors).toEqual([])
 })
 
+const IBKR = [
+    'Statement,Header,Field Name,Field Value', 'Statement,Data,Title,Activity Statement',
+    'Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code',
+    'Trades,Data,Order,Stocks,USD,ZZSECRET,"2026-10-01, 10:00:00","1,000",50,50,-50000,-5,50005,0,0,O',
+    'Trades,Data,Order,Stocks,USD,ZZSECRET,"2026-10-01, 11:00:00","-1,000",51,51,51000,-5,-50005,990,0,C',
+].join('\n')
+const upload = (page: Page, name: string, text: string) => page.getByLabel('Choose your trade file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
+
+test('check-up shows an Interactive Brokers file in the currency you pick, and remembers it', async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.goto('/checkup')
+    await page.waitForLoadState('networkidle')
+    const sent: string[] = []
+    page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`))
+    await upload(page, 'statement.csv', IBKR)
+    const title = page.getByRole('heading', { level: 1 }), picker = page.getByRole('banner').getByLabel('Currency')
+    await expect(title).toHaveText('You made $1,000 on your trades and kept $990 after fees.')
+    await expect(page.getByText('Fees are the ones listed in the file.')).toBeVisible()
+
+    await picker.selectOption('AED')
+    await expect(title).toHaveText('You made AED\u00a03,673 on your trades and kept AED\u00a03,636 after fees.')
+    await expect(page.getByText('Converted from USD at 1 USD = 3.67 AED')).toBeVisible()
+    expect(sent.length).toBeGreaterThan(0)
+    expect(sent.filter((r) => /ZZSECRET|statement/.test(r))).toEqual([])
+
+    await page.goto('/')
+    await expect(picker).toHaveValue('AED')
+    await expect(page.getByText('You made AED')).toBeVisible()
+    expect(errors).toEqual([])
+})
+
+test('check-up keeps the file’s currency when the exchange rate won’t load', async ({ page }) => {
+    await page.route('**/api/market/quotes*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"quotes":{}}' }))
+    await page.goto('/checkup')
+    await upload(page, 'statement.csv', IBKR)
+    await page.getByRole('banner').getByLabel('Currency').selectOption('INR')
+    await expect(page.getByRole('status')).toContainText('amounts are still in USD')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('You made $1,000')
+})
+
+test('check-up asks when the file has no currency or fees', async ({ page }) => {
+    await page.goto('/checkup')
+    await upload(page, 'plain.csv', 'date,side,symbol,quantity,price\n03/04/2026,buy,ACME,100,50\n03/05/2026,sell,ACME,100,51')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Two things the file doesn’t say')
+    const done = page.getByRole('button', { name: 'See my report' })
+    await expect(done).toBeDisabled()
+    await page.getByRole('main').getByText('AED', { exact: true }).click()
+    await page.getByLabel('What do you pay per order, in AED?').fill('2.5')
+    await done.click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('You made AED\u00a0100 on your trades and kept AED\u00a095 after fees.')
+    await expect(page.getByText('We read them day first')).toBeVisible()
+})
+
 test('check-up demo reports the planted habit and checks a next trade', async ({ page }) => {
     await page.goto('/checkup?demo=1')
     await expect(page.getByText('Made-up trades, for demonstration')).toBeInViewport()

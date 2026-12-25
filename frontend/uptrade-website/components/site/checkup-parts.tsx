@@ -15,7 +15,7 @@ export function VerdictTag({ habit }: { habit: Habit }) {
 }
 
 /** Before fees, fees and after fees as bars from a shared zero line */
-export function FeeBar({ report: r }: { report: Pick<Report, 'gross' | 'fees' | 'net' | 'currency' | 'feesFromFile'> }) {
+export function FeeBar({ report: r }: { report: Pick<Report, 'gross' | 'fees' | 'net' | 'currency' | 'feesFrom'> }) {
     const rows = [
         { name: 'Before fees', value: r.gross },
         { name: feesName(r), value: -r.fees },

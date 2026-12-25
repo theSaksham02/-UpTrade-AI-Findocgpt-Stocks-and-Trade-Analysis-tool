@@ -1,4 +1,5 @@
 import type { Currency } from '@/lib/currency'
+import { chargePerOrder } from './fees'
 import type { Kind, ParseResult } from './parse'
 import { buildTrades, type Trade, type TradesResult } from './trades'
 
@@ -36,8 +37,8 @@ export interface Group { key: string; kind: Kind; side: Trade['side']; count: nu
 
 export interface Report {
     currency: Currency
-    /** Fees come from the file, not from our estimate */
-    feesFromFile: boolean
+    /** file: listed by the broker. you: a flat cost per order the trader gave us. zerodha: estimated from its published rates. */
+    feesFrom: 'file' | 'you' | 'zerodha'
     trades: number
     days: number
     from: string
@@ -56,7 +57,7 @@ export interface Report {
     limits: Limits
     groups: Group[]
     hasTimes: boolean
-    notes: { unclosed: TradesResult['unclosed']; soldFromBefore: number; skipped: ParseResult['skipped']; spreadLegs: number; oldTaxRates: boolean }
+    notes: Pick<TradesResult, 'unclosed' | 'fromBefore'> & Pick<ParseResult, 'skipped' | 'guessedDates' | 'exercised'> & { spreadLegs: number; oldTaxRates: boolean }
 }
 
 export const MIN_GROUP = 10
@@ -146,9 +147,12 @@ function countSpreadLegs(trades: Trade[]): number {
     return legs.size
 }
 
-export function analyze(parsed: ParseResult): Report {
-    const { trades, unclosed, soldFromBefore } = buildTrades(parsed.fills, parsed.hasFees)
-    const { hasTimes, skipped } = parsed
+/** `perOrder` is what the trader says each order costs, for files that don't list fees */
+export function analyze(parsed: ParseResult, perOrder?: number): Report {
+    const { hasTimes, skipped, currency } = parsed
+    if (!currency) throw new Error('Ask for the currency before analyzing')
+    const feesFrom = parsed.fees === 'file' ? 'file' : perOrder === undefined && currency === 'INR' ? 'zerodha' : 'you'
+    const { trades, unclosed, fromBefore } = buildTrades(feesFrom === 'you' ? chargePerOrder(parsed.fills, perOrder ?? 0) : parsed.fills, feesFrom !== 'zerodha')
 
     // Trades per day, and each trade's place in its day
     const perDay = new Map<string, number>()
@@ -199,8 +203,7 @@ export function analyze(parsed: ParseResult): Report {
 
     const gross = trades.reduce((s, t) => s + t.gross, 0), fees = trades.reduce((s, t) => s + t.fees, 0)
     return {
-        currency: parsed.currency,
-        feesFromFile: parsed.hasFees,
+        currency, feesFrom,
         trades: trades.length,
         days: perDay.size,
         from: parsed.fills[0].day,
@@ -214,7 +217,22 @@ export function analyze(parsed: ParseResult): Report {
         groups: [...groups.entries()]
             .map(([key, ts]) => ({ key, kind: ts[0].kind, side: ts[0].side, count: ts.length, usualSize: median(ts.slice(-SIZE_HISTORY).map((t) => t.size)) }))
             .sort((a, b) => b.count - a.count),
-        notes: { unclosed, soldFromBefore, skipped, spreadLegs: countSpreadLegs(trades), oldTaxRates: !parsed.hasFees && parsed.fills[0].day < '2024-10-01' },
+        notes: {
+            unclosed, fromBefore, skipped, guessedDates: parsed.guessedDates, exercised: parsed.exercised,
+            spreadLegs: countSpreadLegs(trades), oldTaxRates: feesFrom === 'zerodha' && parsed.fills[0].day < '2024-10-01',
+        },
+    }
+}
+
+/** The same report with every amount in another currency. Verdicts don't change, because every trade is scaled alike. */
+export function convertReport(r: Report, currency: Currency, rate: number): Report {
+    const { unclosed } = r.notes
+    return {
+        ...r, currency,
+        gross: r.gross * rate, fees: r.fees * rate, net: r.net * rate, averageWin: r.averageWin * rate, averageLoss: r.averageLoss * rate,
+        habits: r.habits.map((h) => ({ ...h, total: h.total * rate, average: h.average * rate, othersAverage: h.othersAverage * rate })),
+        groups: r.groups.map((g) => ({ ...g, usualSize: g.usualSize * rate })),
+        notes: { ...r.notes, unclosed: { ...unclosed, optionPremiumPaid: unclosed.optionPremiumPaid * rate } },
     }
 }
 

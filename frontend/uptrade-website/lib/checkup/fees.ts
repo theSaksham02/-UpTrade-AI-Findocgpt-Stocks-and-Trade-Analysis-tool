@@ -39,3 +39,11 @@ export function estimateFees(fills: Fill[], product: Product): number {
     else if (product !== 'delivery') orders.forEach((v) => { gstable += Math.min(20, v * 0.0003) })
     return taxes + gstable * (1 + GST)
 }
+
+/** Puts a flat cost on every order, shared between the fills that make it up */
+export function chargePerOrder(fills: Fill[], cost: number): Fill[] {
+    const key = (f: Fill) => `${f.symbol}|${f.orderId}`
+    const size = new Map<string, number>()
+    fills.forEach((f) => size.set(key(f), (size.get(key(f)) ?? 0) + f.qty))
+    return fills.map((f) => ({ ...f, fee: (cost * f.qty) / size.get(key(f))! }))
+}
