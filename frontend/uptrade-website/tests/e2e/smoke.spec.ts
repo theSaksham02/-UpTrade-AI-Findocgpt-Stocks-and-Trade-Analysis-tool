@@ -17,14 +17,50 @@ test.beforeEach(async ({ page }) => {
     await mockApi(page)
 })
 
-test('home renders the hero, live sections and no errors', async ({ page }) => {
+test('home leads with the check-up and has no errors', async ({ page }) => {
     const errors = trackErrors(page)
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('shows its work')
-    await expect(page.getByText('Where things stand.')).toBeVisible()
-    await expect(page.getByText('Twelve large caps, ranked.')).toBeVisible()
-    await expect(page.locator('table', { hasText: '30-day signal' })).toContainText('AAPL')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('costing you money')
+    await expect(page.getByText('Example report from made-up trades')).toBeVisible()
+    await expect(page.locator('table', { hasText: 'Max DD' })).toContainText('UpTrade ARIMA')
+    await page.getByRole('main').getByRole('link', { name: 'Check my trades' }).first().click()
+    await expect(page).toHaveURL(/\/checkup$/)
     expect(errors).toEqual([])
+})
+
+const HEAD = 'symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time'
+
+test('check-up reads a trade file without sending it anywhere', async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.goto('/checkup')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('cost you')
+    await page.waitForLoadState('networkidle')
+    const sent: string[] = []
+    page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`))
+
+    await page.getByLabel('Choose your trade file').setInputFiles({
+        name: 'tradebook.csv', mimeType: 'text/csv',
+        buffer: Buffer.from([HEAD, 'ZZSECRET,,2026-05-04,NSE,EQ,EQ,buy,false,100,1000,1,1,2026-05-04T10:00:00', 'ZZSECRET,,2026-05-04,NSE,EQ,EQ,sell,false,100,1010,2,2,2026-05-04T11:00:00'].join('\n')),
+    })
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('You made ₹1,000')
+    await expect(page.getByText('None found').first()).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(sent.filter((r) => r.includes('ZZSECRET') || r.includes('tradebook'))).toEqual([])
+    expect(errors).toEqual([])
+})
+
+test('check-up demo reports the planted habit and checks a next trade', async ({ page }) => {
+    await page.goto('/checkup?demo=1')
+    await expect(page.getByText('Made-up trades, for demonstration')).toBeInViewport()
+    await expect(page.locator('li', { hasText: 'Trading again right after a loss' }).first()).toContainText('Unlikely to be luck')
+    await page.getByLabel('Minutes since a loss today').fill('5')
+    await expect(page.getByRole('region', { name: 'Before your next trade' })).toContainText('Trading again right after a loss.')
+})
+
+test('check-up explains a file it cannot read', async ({ page }) => {
+    await page.goto('/checkup')
+    await page.getByLabel('Choose your trade file').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('name,email\na,b') })
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('doesn’t look like a trade file')
 })
 
 test('markets shows the heatmap and movers', async ({ page }) => {
@@ -73,8 +109,8 @@ test('research lists the peer-reviewed venues', async ({ page }) => {
 test('header menus and the business contact path work', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Solutions' }).hover()
-    await expect(page.getByRole('link', { name: /For teams & institutions/ })).toBeVisible()
-    await page.getByRole('link', { name: 'Talk to us', exact: true }).click()
+    await expect(page.getByRole('link', { name: /For brokers & researchers/ })).toBeVisible()
+    await page.getByRole('banner').getByRole('link', { name: 'Talk to us', exact: true }).click()
     await expect(page).toHaveURL(/\/contact\?topic=business/)
     await expect(page.getByLabel('Topic')).toHaveValue('business')
 })

@@ -13,7 +13,7 @@ export default function DisclaimerPage() {
 
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <LegalTitle>Financial Disclaimer</LegalTitle>
+                    <LegalTitle updated="December 25, 2026">Financial Disclaimer</LegalTitle>
                     <div className="bg-[#f23645]/10 border border-[#f23645] rounded-xl p-6 mb-8">
                         <p className="text-[#f23645] font-bold mb-2">Risk Warning</p>
                         <p className="text-[#d1d4dc]">
@@ -40,6 +40,15 @@ export default function DisclaimerPage() {
                                 model&rsquo;s own uncertainty under its assumptions; prices regularly move outside it. The model
                                 knows nothing about news, earnings or events, and a forecast that looked right before can stop working
                                 as markets change.
+                            </p>
+                        </LegalSection>
+
+                        <LegalSection title="The trader check-up">
+                            <p>
+                                The check-up describes trades you already made. It does not recommend any security or tell you whether
+                                to place a trade. Fees are estimates, some positions cannot be read from a trade file, and a pattern in
+                                past trades does not prove what caused it or predict what comes next. Check your broker&rsquo;s contract
+                                notes for exact figures, and do not use the report for tax filing.
                             </p>
                         </LegalSection>
 

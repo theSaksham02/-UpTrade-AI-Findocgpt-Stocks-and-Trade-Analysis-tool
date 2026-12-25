@@ -7,8 +7,7 @@ export default function LandingLayout({ children }: { children: React.ReactNode 
         <MotionProvider>
             <div className="relative flex min-h-screen flex-col">
                 <SiteHeader />
-                {/* 32px ticker strip + 64px nav */}
-                <main className="flex-grow pt-24">{children}</main>
+                <main className="flex-grow">{children}</main>
                 <SiteFooter />
             </div>
         </MotionProvider>

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
             <div className="py-32 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <LegalTitle>Privacy Policy</LegalTitle>
+                    <LegalTitle updated="December 25, 2026">Privacy Policy</LegalTitle>
                     <div className="text-[#a3a29c] leading-relaxed space-y-6">
                         <p>
                             UpTrade is run by {ENTITY}, who are responsible for the personal data described here. We collect
@@ -51,8 +51,12 @@ export default function PrivacyPage() {
                                 </li>
                             </LegalList>
                             <p>
-                                We don&rsquo;t collect payment details (the beta is free), we don&rsquo;t connect to brokerage accounts,
-                                and we don&rsquo;t ask for your holdings or trades.
+                                We don&rsquo;t collect payment details (the beta is free) and we don&rsquo;t connect to brokerage accounts.
+                            </p>
+                            <p>
+                                <strong className="text-[#ecebe6]">The trader check-up</strong> reads the trade file you choose inside your
+                                browser. The file, your trades and the report are not sent to us or saved, and they are gone when you
+                                close or reload the page.
                             </p>
                         </LegalSection>
 

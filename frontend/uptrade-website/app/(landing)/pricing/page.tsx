@@ -6,6 +6,7 @@ import { Check } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 
 const INCLUDED = [
+    'Trader check-up: your fees and habits in rupees, worked out in your browser',
     'Terminal: multi-pane charts, 5-minute to monthly bars, RSI, MACD, Bollinger Bands, drawing tools, up to 4 charts',
     'UpTrade model on any symbol: 30-session ARIMA forecast with error band, composite score, anomaly markers',
     'Strategy tester: four strategies on five years of daily data, with fees',

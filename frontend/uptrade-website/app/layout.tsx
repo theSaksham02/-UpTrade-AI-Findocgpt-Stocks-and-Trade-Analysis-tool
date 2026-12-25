@@ -33,9 +33,9 @@ const code = IBM_Plex_Mono({
   display: "swap",
 })
 
-const defaultTitle = "UpTrade — charts, an open forecasting model and backtests"
+const defaultTitle = "UpTrade — see what your trading habits cost you"
 const description =
-  "Live charts for stocks, ETFs, indices and crypto, an ARIMA forecast drawn with its error band, and 5-year backtests you can check. Free while in beta."
+  "Add your broker’s trade file and see what your fees and habits cost you in rupees. It runs in your browser and nothing is uploaded. Free while in beta."
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

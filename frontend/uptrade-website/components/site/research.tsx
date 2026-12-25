@@ -10,7 +10,7 @@ export const VENUES = [
     {
         venue: 'Higher Education Finance Research Conference',
         place: 'Federal Reserve Bank of Philadelphia, US',
-        format: 'In person',
+        format: '',
         status: 'Peer-reviewed research presented',
         kind: 'presented',
     },
@@ -73,8 +73,8 @@ export function Research() {
                     </h1>
                     <Reveal delay={0.45}>
                         <p className="mt-6 max-w-xl text-[17px] leading-8 text-[#ecebe6]/65">
-                            The UpTrade team’s work has been reviewed by programme committees and presented at finance and
-                            regulatory-technology venues in the United States, Kazakhstan and China.
+                            The UpTrade team’s work has been peer-reviewed for finance and regulatory-technology venues: presented
+                            in the United States and virtually in Kazakhstan, and accepted in China.
                         </p>
                     </Reveal>
 
@@ -89,7 +89,7 @@ export function Research() {
                         </RevealItem>
                         <RevealItem className="border-t border-[#ecebe6]/15 pt-4">
                             <div className="font-display text-5xl"><CountUp value={2} /></div>
-                            <div className="mt-1 text-sm text-[#ecebe6]/55">Presented in person or virtually</div>
+                            <div className="mt-1 text-sm text-[#ecebe6]/55">Presented so far</div>
                         </RevealItem>
                     </Stagger>
                 </div>
@@ -140,8 +140,8 @@ export function Research() {
                     <Reveal>
                         <Link href="/contact?topic=business" className="group block h-full border border-[#ecebe6]/12 bg-[#0e0f12] p-8 transition-all duration-300 hover:-translate-y-1 hover:border-[#e8b04a]/50">
                             <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#e8b04a]">For researchers & institutions</div>
-                            <h3 className="mt-4 font-display text-3xl leading-tight">Request a paper or propose a collaboration.</h3>
-                            <p className="mt-3 text-[15px] leading-7 text-[#ecebe6]/60">Papers and slides are shared on request. We’re also open to joint research and data partnerships.</p>
+                            <h3 className="mt-4 font-display text-3xl leading-tight">Ask about the research or propose a collaboration.</h3>
+                            <p className="mt-3 text-[15px] leading-7 text-[#ecebe6]/60">Questions about the work are welcome, and so are ideas for joint research.</p>
                             <span className="mt-6 inline-flex items-center gap-1 text-sm text-[#ecebe6] transition-all group-hover:gap-2">Talk to the team <ArrowRight className="h-4 w-4" /></span>
                         </Link>
                     </Reveal>

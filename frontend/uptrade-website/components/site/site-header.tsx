@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
     ArrowRight, BarChart3, BookOpen, Briefcase, CandlestickChart, ChevronDown, FlaskConical, LayoutDashboard,
-    Menu, Newspaper, Search, User, X,
+    ClipboardCheck, Menu, Newspaper, Search, User, X,
 } from 'lucide-react'
 import SymbolSearch from '@/components/uptrade-terminal/symbol-search'
 import { useSession } from '@/components/auth/use-session'
@@ -16,6 +16,7 @@ import { EASE } from './motion'
 type MenuItem = { href: string; title: string; text: string; Icon: typeof CandlestickChart }
 
 const PRODUCTS: MenuItem[] = [
+    { href: '/checkup', title: 'Trader check-up', text: 'What your habits and fees cost you, in rupees', Icon: ClipboardCheck },
     { href: '/app', title: 'Terminal', text: 'Multi-pane charts, indicators and the model on top', Icon: CandlestickChart },
     { href: '/markets', title: 'Markets', text: 'Heatmap, movers and the model scan', Icon: BarChart3 },
     { href: '/dashboard', title: 'Dashboard', text: 'Your watchlist, scores and news', Icon: LayoutDashboard },
@@ -24,18 +25,21 @@ const PRODUCTS: MenuItem[] = [
 ]
 
 const SOLUTIONS: MenuItem[] = [
-    { href: '/#investors', title: 'For investors', text: 'The full terminal, free during beta', Icon: User },
-    { href: '/#teams', title: 'For teams & institutions', text: 'Research partnerships and custom model work', Icon: Briefcase },
+    { href: '/#investors', title: 'For traders', text: 'The check-up and terminal, free during beta', Icon: User },
+    { href: '/#teams', title: 'For brokers & researchers', text: 'Talk to us about working together', Icon: Briefcase },
     { href: '/research', title: 'Research', text: 'Peer-reviewed work behind UpTrade', Icon: BookOpen },
 ]
 
 const LINKS = [
+    { href: '/checkup', label: 'Check-up' },
     { href: '/research', label: 'Research' },
     { href: '/pricing', label: 'Pricing' },
     { href: '/docs', label: 'Docs' },
 ]
 
 const TAPE = ['^GSPC', '^NDX', '^DJI', '^VIX', 'BTC-USD', 'ETH-USD', 'AAPL', 'NVDA', 'MSFT', 'TSLA', 'GLD', 'TLT']
+// Live prices belong on the market pages; elsewhere they make the site look like one more charting tool
+const TAPE_PAGES = ['/markets', '/dashboard']
 const TAPE_NAMES: Record<string, string> = { '^GSPC': 'S&P 500', '^NDX': 'Nasdaq 100', '^DJI': 'Dow', '^VIX': 'VIX', 'BTC-USD': 'Bitcoin', 'ETH-USD': 'Ether' }
 
 function TickerStrip() {
@@ -166,13 +170,14 @@ export function SiteHeader() {
     }, [mobileOpen])
 
     const isActive = useCallback((href: string) => href !== '/' && pathname.startsWith(href), [pathname])
+    const showTape = TAPE_PAGES.some((p) => pathname.startsWith(p))
     const productsActive = PRODUCTS.some((p) => isActive(p.href))
 
     return (
         <>
             <header className="fixed inset-x-0 top-0 z-50">
                 {/* Live ticker strip — collapses once you scroll */}
-                <motion.div
+                {showTape && <motion.div
                     initial={false}
                     animate={{ height: scrolled ? 0 : 32, opacity: scrolled ? 0 : 1 }}
                     transition={{ duration: 0.25, ease: EASE }}
@@ -188,7 +193,7 @@ export function SiteHeader() {
                         </span>
                         <div className="min-w-0 flex-1"><TickerStrip /></div>
                     </div>
-                </motion.div>
+                </motion.div>}
 
                 {/* Main bar */}
                 <div className={`border-b transition-all duration-300 ${scrolled ? 'border-[#ecebe6]/12 bg-[#0a0b0d]/85 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl' : 'border-[#ecebe6]/8 bg-[#0a0b0d]'}`}>
@@ -220,9 +225,9 @@ export function SiteHeader() {
                             <Link href="/contact?topic=business" className="hidden rounded-md border border-[#ecebe6]/18 px-3.5 py-2 text-sm text-[#ecebe6] transition-colors hover:border-[#e8b04a]/70 hover:text-[#e8b04a] lg:inline">
                                 Talk to us
                             </Link>
-                            <Link href="/app" className="group relative hidden overflow-hidden rounded-md bg-[#ecebe6] px-4 py-2 text-sm font-semibold text-[#0a0b0d] sm:inline-flex sm:items-center sm:gap-1.5">
+                            <Link href="/checkup" className="group relative hidden overflow-hidden rounded-md bg-[#ecebe6] px-4 py-2 text-sm font-semibold text-[#0a0b0d] sm:inline-flex sm:items-center sm:gap-1.5">
                                 <span className="absolute inset-0 -translate-x-full bg-[#e8b04a] transition-transform duration-300 ease-out group-hover:translate-x-0" />
-                                <span className="relative">Open terminal</span>
+                                <span className="relative">Check my trades</span>
                                 <ArrowRight className="relative h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                             <button onClick={() => setSearchOpen(true)} className="rounded-md p-2 text-[#ecebe6] md:hidden" aria-label="Search markets"><Search className="h-5 w-5" /></button>
@@ -241,7 +246,7 @@ export function SiteHeader() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -8 }}
                             transition={{ duration: 0.2, ease: EASE }}
-                            className="h-[calc(100dvh-88px)] overflow-y-auto border-b border-[#ecebe6]/10 bg-[#0a0b0d] px-5 pb-10 pt-4 lg:hidden"
+                            className="h-[calc(100dvh-56px)] overflow-y-auto border-b border-[#ecebe6]/10 bg-[#0a0b0d] px-5 pb-10 pt-4 lg:hidden"
                         >
                             {[{ title: 'Products', items: PRODUCTS }, { title: 'Solutions', items: SOLUTIONS }].map((group) => (
                                 <div key={group.title} className="mb-6">
@@ -264,13 +269,15 @@ export function SiteHeader() {
                                 <Link href={user ? '/dashboard' : '/login'} onClick={() => setMobileOpen(false)}>{user ? 'Dashboard' : 'Sign in'}</Link>
                             </div>
                             <div className="mt-6 grid gap-2">
-                                <Link href="/app" onClick={() => setMobileOpen(false)} className="rounded-md bg-[#ecebe6] py-3 text-center text-sm font-semibold text-[#0a0b0d]">Open terminal</Link>
-                                <Link href="/contact?topic=business" onClick={() => setMobileOpen(false)} className="rounded-md border border-[#ecebe6]/18 py-3 text-center text-sm text-[#ecebe6]">Talk to us — for teams</Link>
+                                <Link href="/checkup" onClick={() => setMobileOpen(false)} className="rounded-md bg-[#e8b04a] py-3 text-center text-sm font-semibold text-[#0a0b0d]">Check my trades</Link>
+                                <Link href="/contact?topic=business" onClick={() => setMobileOpen(false)} className="rounded-md border border-[#ecebe6]/18 py-3 text-center text-sm text-[#ecebe6]">Talk to us</Link>
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
             </header>
+            {/* Keeps page content clear of the fixed header: 64px bar, plus the 32px strip where shown */}
+            <div aria-hidden className={showTape ? 'h-24' : 'h-16'} />
 
             <SymbolSearch
                 open={searchOpen}

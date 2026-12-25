@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'UpTrade — a trading terminal that shows its work'
+export const alt = 'UpTrade — see what your trading habits cost you'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -10,8 +10,8 @@ const AMBER = '#e8b04a'
 const MUTED = '#8a8a85'
 
 const WORDMARK = 'UpTrade'
-const TAGLINE = 'A trading terminal that shows its work.'
-const SUBLINE = 'Live charts · open ARIMA forecast with its error band · 5-year backtests · free beta'
+const TAGLINE = 'See what your trading habits cost you.'
+const SUBLINE = 'Runs in your browser · nothing uploaded · free beta'
 
 // Instrument Serif to match the site's headlines. If Google Fonts can't be reached
 // at build time the image still renders with the default sans.
