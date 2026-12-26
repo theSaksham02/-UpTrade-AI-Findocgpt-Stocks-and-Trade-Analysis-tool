@@ -3,7 +3,7 @@
 A trading terminal that shows its work: live charts for stocks, ETFs, indices and crypto, an open forecasting
 model with its error band, factor scores, anomaly markers and five-year backtests. Free beta.
 
-Live: https://up-trade-ai-findocgpt-stocks-and-tr.vercel.app
+Live: https://uptrade-ai.vercel.app
 
 ## Repository
 
