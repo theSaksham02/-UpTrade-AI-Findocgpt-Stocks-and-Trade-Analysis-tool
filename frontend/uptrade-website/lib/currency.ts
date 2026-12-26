@@ -13,10 +13,13 @@ export function money(v: number, currency: Currency): string {
     return `${n < 0 ? '−\u2060' : ''}${SIGN[currency]}${Math.abs(n).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')}`
 }
 
-/** A market price in the currency it trades in. Never converted: nobody can trade at a converted price. */
-export function price(v: number | null | undefined, q: { symbol: string; currency: string }): string {
+/**
+ * A market price in the currency it trades in. Never converted: nobody can trade at a converted price.
+ * For a change in price, pass the price itself as `beside` so both show the same number of decimals.
+ */
+export function price(v: number | null | undefined, q: { symbol: string; currency: string }, beside?: number): string {
     if (v == null || !Number.isFinite(v)) return '—'
-    const digits = Math.abs(v) >= 1 || v === 0 ? 2 : 4
+    const digits = Math.abs(beside ?? v) >= 1 || v === 0 ? 2 : 4
     const options = { minimumFractionDigits: digits, maximumFractionDigits: digits }
     const locale = q.currency === 'INR' ? 'en-IN' : 'en-US'
     if (q.symbol.startsWith('^')) return v.toLocaleString(locale, options) // an index is in points

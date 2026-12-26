@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, X } from 'lucide-react'
 import type { SearchResult } from '@/lib/market/types'
-import { C } from './hooks'
 
 const POPULAR: SearchResult[] = [
     { symbol: 'AAPL', name: 'Apple Inc.', exchange: 'NASDAQ', type: 'EQUITY' },
@@ -81,20 +79,9 @@ export default function SymbolSearch({ open, onClose, onPick, seed = '', title =
     const pick = (s: string) => { onPick(s); onClose() }
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/50 pt-[10vh] px-4" onMouseDown={onClose}>
-            <div
-                role="dialog"
-                aria-label={title}
-                className="w-full max-w-xl overflow-hidden rounded-md shadow-2xl"
-                style={{ background: C.panel, border: `1px solid ${C.border2}` }}
-                onMouseDown={(e) => e.stopPropagation()}
-            >
-                <div className="flex items-center justify-between px-4 pt-3 pb-2">
-                    <span className="text-sm font-semibold" style={{ color: C.text }}>{title}</span>
-                    <button onClick={onClose} aria-label="Close" style={{ color: C.muted }}><X size={16} /></button>
-                </div>
-                <div className="mx-4 mb-2 flex items-center gap-2 rounded px-3 py-2" style={{ background: C.bg, border: `1px solid ${C.accent}` }}>
-                    <Search size={16} color={C.muted} />
+        <div className="ut-term ut-fade fixed inset-0 z-[100] flex items-start justify-center bg-ink/75 sm:px-4 sm:pt-[9vh]" onMouseDown={onClose}>
+            <div role="dialog" aria-modal aria-label={title} className="ut-pop flex w-full max-w-[640px] flex-col overflow-hidden bg-[#161616] text-paper max-sm:h-full sm:max-h-[76vh] sm:rounded-[30px]" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-3 px-5 pb-3 pt-5">
                     <input
                         ref={inputRef}
                         value={q}
@@ -109,27 +96,28 @@ export default function SymbolSearch({ open, onClose, onPick, seed = '', title =
                                 else if (q.trim()) pick(q.trim().toUpperCase())
                             }
                         }}
-                        placeholder="Search stocks, ETFs, crypto, indices"
-                        className="w-full bg-transparent text-sm outline-none"
-                        style={{ color: C.text }}
+                        aria-label="Search stocks, funds, coins and indices"
+                        placeholder={title === 'Add to watchlist' ? 'Add what?' : 'Search'}
+                        className="min-w-0 flex-1 bg-transparent text-[34px] font-extrabold tracking-[-0.04em] text-paper caret-yellow outline-none placeholder:text-paper/50"
                     />
+                    <button type="button" onClick={onClose} className="h-10 shrink-0 rounded-full bg-[#2b2b2b] px-4 text-[15px] font-semibold hover:bg-[#3a3a3a]">Close</button>
                 </div>
-                <div className="max-h-[50vh] overflow-y-auto pb-2">
-                    {!q.trim() && <div className="px-4 py-1 text-[11px] uppercase tracking-wide" style={{ color: C.muted }}>Popular</div>}
+                <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+                    {!q.trim() && <p className="px-3 pb-1 text-[15px] font-semibold text-paper/65">Popular</p>}
                     {shown.map((r, i) => (
                         <button
                             key={r.symbol}
+                            type="button"
                             onMouseEnter={() => setIdx(i)}
                             onClick={() => pick(r.symbol)}
-                            className="flex w-full items-center gap-3 px-4 py-2 text-left text-[13px]"
-                            style={{ background: i === idx ? '#24252a' : 'transparent', color: C.text }}
+                            className={`flex w-full items-center gap-4 rounded-[18px] px-3 py-3 text-left ${i === idx ? 'bg-yellow text-ink' : 'text-paper'}`}
                         >
-                            <span className="w-24 shrink-0 font-semibold">{r.symbol}</span>
-                            <span className="flex-1 truncate" style={{ color: C.muted }}>{r.name}</span>
-                            <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>{TYPE_LABEL[r.type] || r.type.toLowerCase()} · {r.exchange}</span>
+                            <span className="w-[92px] shrink-0 truncate text-[17px] font-extrabold tracking-[-0.02em]">{r.symbol}</span>
+                            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{r.name}</span>
+                            <span className="hidden shrink-0 text-[13px] font-medium opacity-75 sm:block">{TYPE_LABEL[r.type] || r.type.toLowerCase()}, {r.exchange}</span>
                         </button>
                     ))}
-                    {q.trim() && !shown.length && <div className="px-4 py-6 text-center text-xs" style={{ color: C.muted }}>No symbols match “{q}”</div>}
+                    {q.trim() && !shown.length && <p className="px-3 py-6 text-[17px] font-semibold">Nothing matches “{q}”</p>}
                 </div>
             </div>
         </div>

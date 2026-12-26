@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import { LINK, PageHero, WIDE, YELLOW } from '@/components/site/page-hero'
 
-export const metadata = { title: 'How it works', description: 'What the UpTrade terminal shows and exactly how each number is calculated: the forecast, the score, anomaly markers and backtests.' }
+export const metadata = { title: 'How it works', description: 'What the UpTrade terminal shows and exactly how each number is calculated: the forecast, the score, odd days and backtests.' }
 
 const SECTIONS = [
     { id: 'terminal', title: 'Using the terminal' },
     { id: 'shortcuts', title: 'Keyboard shortcuts' },
     { id: 'model', title: 'How the model works' },
     { id: 'score', title: 'The UpTrade score' },
-    { id: 'anomalies', title: 'Anomaly markers' },
+    { id: 'anomalies', title: 'Odd days' },
     { id: 'backtests', title: 'Backtests' },
     { id: 'data', title: 'Data sources' },
     { id: 'account', title: 'Accounts & watchlist' },
@@ -17,8 +17,9 @@ const SECTIONS = [
 const SHORTCUTS: [string, string][] = [
     ['⌘K / Ctrl+K', 'Symbol search'],
     ['Start typing a letter', 'Opens search with that letter'],
-    ['Alt+T', 'Trend line tool'],
-    ['Alt+H', 'Horizontal line tool'],
+    ['↑ and ↓', 'Next or previous stock in your watchlist'],
+    ['Alt+T', 'Trend line'],
+    ['Alt+H', 'Price level'],
     ['Esc', 'Cancel the current tool'],
 ]
 
@@ -46,9 +47,11 @@ export default function DocsPage() {
                 <article className="max-w-[720px] space-y-20">
                     <section>
                         <H2 id="terminal">Using the terminal</H2>
-                        <P>Open <Link href="/app" className={LINK}>the terminal</Link> and search for any stock, ETF, index or crypto pair. The toolbar picks the interval (5m to 1M), chart type (candles, hollow, Heikin Ashi, bars, line, area) and indicators: volume, SMA 20/50/200, EMA 20, Bollinger Bands, and RSI and MACD in their own panes.</P>
-                        <P>The layout buttons show 1, 2 or 4 charts; click a chart to make it active. The right panel holds your watchlist, the selected symbol’s details, and three tabs: <strong className="font-semibold text-paper">UpTrade AI</strong> (score, forecast, signals, anomalies), <strong className="font-semibold text-paper">News</strong> (headline sentiment) and <strong className="font-semibold text-paper">Backtest</strong>. On a phone, open it from the button in the bottom bar.</P>
-                        <P>Forecast and anomaly markers are calculated on daily bars, so they appear on the 1D interval. Your layout, indicators and watchlist are saved in your browser.</P>
+                        <P>Open <Link href="/app" className={LINK}>the terminal</Link> and search for any stock, ETF, index or crypto pair. The big block at the top is the live price: green when it’s up today, coral when it’s down. Move along the chart and the block shows the price on that day instead. On a phone, hold your finger on the chart and slide.</P>
+                        <P>Under the chart you choose the time per bar (5m to 1M), the chart type (candles, hollow, Heikin Ashi, bars, line, area) and the indicators: volume, SMA 20/50/200, EMA 20, Bollinger Bands, and RSI and MACD in their own panes. <strong className="font-semibold text-paper">Draw</strong> adds trend lines and price levels.</P>
+                        <P>Beside the chart are your watchlist and three tabs: <strong className="font-semibold text-paper">Score</strong> (score, forecast, signals, odd days), <strong className="font-semibold text-paper">News</strong> (headline sentiment) and <strong className="font-semibold text-paper">Backtest</strong>. The 1, 2 and 4 buttons set how many charts you see; click a chart to make it active. <strong className="font-semibold text-paper">Focus</strong> hides everything but the chart.</P>
+                        <P>On a phone the same views are along the bottom, and <strong className="font-semibold text-paper">Tools</strong> holds the chart settings. Swipe the price block left or right to move through your watchlist.</P>
+                        <P>The forecast and the odd-day markers are calculated on daily bars, so they appear on the 1D interval. Your layout, indicators and watchlist are saved in your browser.</P>
                     </section>
 
                     <section>
@@ -82,7 +85,7 @@ export default function DocsPage() {
                     </section>
 
                     <section>
-                        <H2 id="anomalies">Anomaly markers</H2>
+                        <H2 id="anomalies">Odd days</H2>
                         <P>On daily charts, an arrow marks a day whose price move was more than three standard deviations away from the previous 30 days. A dot marks a day whose volume was more than 2.5 standard deviations above its 30-day average. They point you at days worth reading about; they aren’t signals.</P>
                     </section>
 

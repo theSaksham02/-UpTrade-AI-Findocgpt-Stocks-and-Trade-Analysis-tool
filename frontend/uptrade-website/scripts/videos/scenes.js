@@ -397,7 +397,7 @@ function docs(c, w, h, t) {
 }
 
 // ---------------------------------------------------------------- about
-// Summer 2025 to now, as the stepped line from the logo.
+// Summer 2025 to now, as a stepped line.
 const STEPS = [
     { x: 0.1, y: 0, text: 'Summer 2025', sub: 'First version' },
     { x: 0.42, y: 0.42, text: '2026', sub: 'Free beta opens' },

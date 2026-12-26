@@ -4,36 +4,64 @@ import { CORAL, GREEN, INK, PANEL, PAPER, YELLOW } from '@/lib/theme'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Quote } from '@/lib/market/types'
 
+async function getJson(url: string, signal?: AbortSignal) {
+    const res = await fetch(url, { signal })
+    const body = await res.json()
+    if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`)
+    return body
+}
+
+// Model answers are slow to work out and limited to 20 a minute, and the chart and the score panel
+// ask for the same one. Each answer is shared for just under five minutes.
+const SHARE_MS = 290_000
+const shared = new Map<string, { at: number; body: Promise<unknown> }>()
+const isModel = (url: string) => url.startsWith('/api/model/')
+const sharedCopy = (url: string) => {
+    const hit = shared.get(url)
+    return hit && Date.now() - hit.at < SHARE_MS ? hit.body : null
+}
+
+function request(url: string, signal: AbortSignal): Promise<unknown> {
+    if (!isModel(url)) return getJson(url, signal)
+    const hit = sharedCopy(url)
+    if (hit) return hit
+    const body = getJson(url)
+    shared.set(url, { at: Date.now(), body })
+    body.catch(() => shared.delete(url))
+    return body
+}
+
 export function useApi<T>(url: string | null, refreshMs?: number) {
     const [data, setData] = useState<T | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
 
     useEffect(() => {
-        if (!url) return
+        setData(null)
+        setError(null)
+        if (!url) return setLoading(false)
         let cancelled = false
         const ctrl = new AbortController()
-        const load = async (initial: boolean) => {
-            if (initial) setLoading(true)
+        const load = async () => {
             try {
-                const res = await fetch(url, { signal: ctrl.signal })
-                const body = await res.json()
+                const body = await request(url, ctrl.signal)
                 if (cancelled) return
-                if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`)
-                setData(body)
+                setData(body as T)
                 setError(null)
             } catch (e) {
                 if (!cancelled && (e as Error).name !== 'AbortError') setError((e as Error).message)
             } finally {
-                if (!cancelled && initial) setLoading(false)
+                if (!cancelled) setLoading(false)
             }
         }
-        setData(null)
-        load(true)
-        const id = refreshMs ? setInterval(() => document.visibilityState === 'visible' && load(false), refreshMs) : null
+        setLoading(true)
+        // Someone flicking through stocks shouldn't ask the model about each one they pass
+        const start = setTimeout(load, isModel(url) && !sharedCopy(url) ? 300 : 0)
+        const id = refreshMs ? setInterval(() => document.visibilityState === 'visible' && load(), refreshMs) : null
         return () => {
             cancelled = true
             ctrl.abort()
+            clearTimeout(start)
             if (id) clearInterval(id)
         }
     }, [url, refreshMs])
@@ -83,7 +111,9 @@ export function fmtPrice(v: number | null | undefined) {
 export function fmtPct(v: number | null | undefined, digits = 2, alreadyPct = false) {
     if (v == null || !Number.isFinite(v)) return '—'
     const p = alreadyPct ? v : v * 100
-    return `${p >= 0 ? '+' : ''}${p.toFixed(digits)}%`
+    // Something that rounds to nothing is 0, not +0 or -0
+    const s = p.toFixed(digits)
+    return Number(s) === 0 ? `${(0).toFixed(digits)}%` : `${p > 0 ? '+' : ''}${s}%`
 }
 
 export function fmtCompact(v: number | null | undefined) {
@@ -95,18 +125,18 @@ export function displaySymbol(s: string) {
     return s.replace(/-USD$/, 'USD').replace(/^\^/, '')
 }
 
+/** Up is green and down is coral; the sign or arrow beside it always says the same thing in words */
+export const tone = (v: number) => (v >= 0 ? C.up : C.down)
+
 // The terminal's palette, built on the site's colours in lib/theme.ts
 export const C = {
     bg: INK,
     panel: PANEL,
-    border: '#262626',
-    border2: '#3a3a3a',
+    raised: '#242424',
+    line: '#333333',
     text: PAPER,
-    muted: '#9a9a9a',
+    muted: '#a6a6a6',
     up: GREEN,
     down: CORAL,
     accent: YELLOW,
-    neutral: '#c9c9c9',
-    purple: '#b69cff',
-    blue: '#7aa2ff',
 }

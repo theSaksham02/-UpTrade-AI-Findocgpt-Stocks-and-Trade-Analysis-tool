@@ -77,12 +77,13 @@ export function SiteHeader() {
     return (
         <>
             <header className="sticky top-0 z-50 bg-ink text-paper">
-                <div className={BAR}>
-                    <Link href="/" aria-label="UpTrade home" className="mr-auto shrink-0"><Logo /></Link>
+                {/* The homepage runs edge to edge, so its header does too */}
+                <div className={`${BAR} ${pathname === '/' ? 'min-[1440px]:max-w-none' : ''}`}>
+                    <Link href="/" aria-label="UpTrade home" className="mr-auto shrink-0"><Logo className="h-[26px] max-[359px]:h-5 md:h-[30px]" /></Link>
                     <button type="button" onClick={search} aria-label="Search markets" title="Search markets (⌘K)" className={`${ROUND} max-sm:hidden`}><Search className="h-5 w-5" /></button>
                     <CurrencySwitch className="max-sm:hidden" />
                     <Link href={account.href} className="whitespace-nowrap rounded-full border border-paper/70 px-5 py-2.5 text-[15px] font-semibold hover:bg-paper hover:text-ink max-sm:hidden">{account.label}</Link>
-                    <Link href="/checkup" className="whitespace-nowrap rounded-full bg-yellow px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-paper sm:px-5">Check my trades</Link>
+                    <Link href="/checkup" className="whitespace-nowrap rounded-full bg-yellow px-4 py-2.5 text-[15px] max-[359px]:px-3 font-semibold text-ink hover:bg-paper sm:px-5">Check my trades</Link>
                     <button type="button" onClick={() => menu.current?.showModal()} aria-label="Menu" aria-haspopup="dialog" className={`${ROUND} -mr-2`}><Menu className="h-6 w-6" /></button>
                 </div>
             </header>
@@ -94,7 +95,7 @@ export function SiteHeader() {
                 className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-ink text-paper"
             >
                 <div className={BAR}>
-                    <Link href="/" aria-label="UpTrade home" className="mr-auto shrink-0"><Logo /></Link>
+                    <Link href="/" aria-label="UpTrade home" className="mr-auto shrink-0"><Logo className="h-[26px] max-[359px]:h-5 md:h-[30px]" /></Link>
                     <button type="button" onClick={() => menu.current?.close()} aria-label="Close menu" className={`${ROUND} -mr-2`}><X className="h-6 w-6" /></button>
                 </div>
                 <nav aria-label="Main" className="mx-auto grid max-w-[1440px] gap-x-12 gap-y-10 px-4 pb-16 pt-6 md:grid-cols-[1.6fr_1fr] md:px-8 md:pt-12">
