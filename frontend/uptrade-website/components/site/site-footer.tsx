@@ -41,7 +41,7 @@ export function SiteFooter() {
                 <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
                     <div>
                         <Link href="/" aria-label="UpTrade home"><Logo /></Link>
-                        <p className="mt-5 max-w-xs text-xl font-semibold leading-snug tracking-[-0.01em]">See what your trading habits cost you.</p>
+                        <p className="mt-5 max-w-xs text-balance text-xl font-semibold leading-snug tracking-[-0.01em]">See what your trading habits cost you.</p>
                     </div>
                     <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
                         {COLUMNS.map((c) => (

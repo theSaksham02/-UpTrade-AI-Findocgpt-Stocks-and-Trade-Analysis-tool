@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { HeroVideo } from '@/components/site/hero-video'
 import { Logo } from '@/components/site/logo'
+import { LINK } from '@/components/site/page-hero'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
@@ -9,9 +11,9 @@ import { isAuthConfigured, isGoogleEnabled, safeNext } from '@/lib/supabase/conf
 
 type Mode = 'login' | 'signup'
 
-export const inputClass = 'w-full rounded-md border border-paper/15 bg-panel px-3.5 py-2.5 text-[15px] text-paper outline-none placeholder:text-paper/30 focus:border-yellow/70 disabled:opacity-50'
+export const inputClass = 'mt-2 block w-full rounded-2xl border border-paper/35 bg-ink px-4 py-3.5 text-base text-paper outline-none placeholder:text-paper/55 focus:border-yellow disabled:opacity-50'
 
-export const buttonClass = 'w-full rounded-full bg-paper py-3 text-sm font-semibold text-ink transition-colors hover:bg-white disabled:opacity-50'
+export const buttonClass = 'w-full rounded-full bg-yellow py-3.5 text-base font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:bg-paper/25 disabled:text-paper'
 
 // Page frame shared by the sign-in, sign-up and password-reset screens
 export function AuthShell({ title, subtitle, error, notice, children }: {
@@ -22,24 +24,31 @@ export function AuthShell({ title, subtitle, error, notice, children }: {
     children: React.ReactNode
 }) {
     return (
-        <div className="min-h-screen bg-ink flex items-center justify-center px-6">
-            <div className="w-full max-w-md">
-                <div className="text-center mb-8">
-                    <Link href="/" aria-label="UpTrade home" className="inline-block text-paper"><Logo /></Link>
-                    <h1 className="font-display text-5xl leading-tight text-paper mb-2">{title}</h1>
-                    <p className="text-paper/60">{subtitle}</p>
+        <div className="min-h-screen bg-ink text-paper lg:grid lg:grid-cols-[1.1fr_1fr]">
+            <aside className="relative h-[210px] overflow-hidden lg:sticky lg:top-0 lg:h-screen">
+                <HeroVideo name="quiet" first />
+                <div className="relative flex h-full flex-col px-5 pt-6 md:px-8 lg:px-12 lg:pt-10">
+                    <Link href="/" aria-label="UpTrade home" className="self-start"><Logo /></Link>
+                    <p aria-hidden className="my-auto hidden max-w-[11ch] pb-24 font-display text-[clamp(52px,5.4vw,88px)] leading-[0.98] lg:block">Your watchlist, on every device</p>
                 </div>
+            </aside>
+            <main className="flex items-center justify-center px-5 pb-20 pt-10 md:px-8 lg:py-16">
+                <div className="w-full max-w-md">
+                    <h1 className="font-display text-[44px] leading-none md:text-[56px]">{title}</h1>
+                    <p className="mt-4 text-lg leading-7 text-paper/80">{subtitle}</p>
 
-                {!isAuthConfigured && (
-                    <div className="mb-4 rounded-md border border-paper/30 bg-paper/10 px-4 py-3 text-sm text-paper">
-                        Accounts aren&apos;t enabled on this deployment yet. The <Link href="/app" className="underline">terminal</Link> works without signing in.
+                    <div className="mt-9">
+                        {!isAuthConfigured && (
+                            <div className="mb-6 rounded-2xl bg-panel px-5 py-4 text-[15px] leading-6">
+                                Accounts aren’t enabled on this deployment yet. The <Link href="/app" className={LINK}>terminal</Link> works without signing in.
+                            </div>
+                        )}
+                        {error && <div role="alert" className="mb-6 rounded-2xl bg-coral px-5 py-4 text-[15px] font-semibold leading-6 text-ink">{error}</div>}
+                        {notice && <div role="status" className="mb-6 rounded-2xl bg-green px-5 py-4 text-[15px] font-semibold leading-6 text-ink">{notice}</div>}
+                        {children}
                     </div>
-                )}
-                {error && <div role="alert" className="mb-4 rounded-md border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">{error}</div>}
-                {notice && <div role="status" className="mb-4 rounded-md border border-green/40 bg-green/10 px-4 py-3 text-sm text-green">{notice}</div>}
-
-                {children}
-            </div>
+                </div>
+            </main>
         </div>
     )
 }
@@ -141,31 +150,31 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                 type="button"
                 onClick={handleGoogle}
                 disabled={disabled}
-                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-paper text-panel py-3 rounded-full font-medium transition-colors disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2.5 rounded-full bg-paper py-3.5 font-semibold text-ink hover:bg-paper/85 disabled:opacity-50"
             >
                 <GoogleIcon />Continue with Google
             </button>
 
-            <div className="my-5 flex items-center gap-3 text-xs text-paper/60">
-                <span className="h-px flex-1 bg-paper/10" />or<span className="h-px flex-1 bg-paper/10" />
+            <div className="my-6 flex items-center gap-4 text-[15px] text-paper/75">
+                <span className="h-px flex-1 bg-paper/25" />or<span className="h-px flex-1 bg-paper/25" />
             </div>
             </>)}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 {!isLogin && (
                     <div>
-                        <label htmlFor="name" className="block text-sm text-paper/60 mb-2">Name <span className="text-paper/60">(optional)</span></label>
+                        <label htmlFor="name" className="block font-semibold">Name <span className="font-normal text-paper/70">(optional)</span></label>
                         <input id="name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={disabled} className={inputClass} placeholder="Ada Lovelace" />
                     </div>
                 )}
                 <div>
-                    <label htmlFor="email" className="block text-sm text-paper/60 mb-2">Email</label>
+                    <label htmlFor="email" className="block font-semibold">Email</label>
                     <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={disabled} className={inputClass} placeholder="you@example.com" />
                 </div>
                 <div>
-                    <div className="flex items-baseline justify-between mb-2">
-                        <label htmlFor="password" className="block text-sm text-paper/60">Password</label>
-                        {isLogin && <Link href="/forgot-password" className="text-sm text-yellow hover:underline">Forgot password?</Link>}
+                    <div className="flex items-baseline justify-between">
+                        <label htmlFor="password" className="block font-semibold">Password</label>
+                        {isLogin && <Link href="/forgot-password" className={`text-[15px] ${LINK}`}>Forgot password?</Link>}
                     </div>
                     <input
                         id="password"
@@ -181,19 +190,17 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                     />
                 </div>
                 <button type="submit" disabled={disabled} className={buttonClass}>
-                    {busy ? 'Please wait…' : isLogin ? 'Sign In' : 'Create Free Account'}
+                    {busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Create free account'}
                 </button>
             </form>
 
-            <p className="text-center text-paper/60 text-sm mt-6">
-                {isLogin ? "Don't have an account? " : 'Already have an account? '}
-                <Link href={`${isLogin ? '/signup' : '/login'}${next !== '/app' ? `?next=${encodeURIComponent(next)}` : ''}`} className="text-yellow hover:underline">
+            <p className="mt-7 text-paper/80">
+                {isLogin ? 'No account yet? ' : 'Already have an account? '}
+                <Link href={`${isLogin ? '/signup' : '/login'}${next !== '/app' ? `?next=${encodeURIComponent(next)}` : ''}`} className={LINK}>
                     {isLogin ? 'Sign up' : 'Sign in'}
                 </Link>
             </p>
-            <p className="text-center text-sm mt-3">
-                <Link href="/app" className="text-paper/60 hover:text-paper/60">Continue to the terminal without an account →</Link>
-            </p>
+            <p className="mt-2 text-paper/80">Or <Link href="/app" className={LINK}>use the terminal without one</Link>.</p>
         </AuthShell>
     )
 }

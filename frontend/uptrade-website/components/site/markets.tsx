@@ -6,6 +6,7 @@ import type { Quote } from '@/lib/market/types'
 import { price } from '@/lib/currency'
 import { displaySymbol, fmtPct, useApi, useQuotes } from '@/components/uptrade-terminal/hooks'
 import { QuoteCard, SkeletonCard, type OverviewItem, type ScanItem } from './market-widgets'
+import { LINK, PageHero, TITLE, WIDE, YELLOW } from './page-hero'
 
 const INDICES = ['^GSPC', '^NDX', '^DJI', '^RUT', '^VIX', 'BTC-USD']
 
@@ -36,10 +37,10 @@ const heatText = (pct: number) => (strength(pct) > (pct > 0 ? 0.66 : 0.74) ? 'te
 
 function Heatmap({ quotes }: { quotes: Record<string, Quote> }) {
     return (
-        <div className="grid grid-cols-2 gap-1 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4 lg:grid-cols-6">
             {SECTORS.map((sec) => (
-                <div key={sec.name} className={`flex flex-col gap-1 rounded-xl bg-white/[0.02] p-1 ${sec.symbols.length >= 4 ? 'col-span-2' : ''}`}>
-                    <div className="px-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/60">{sec.name}</div>
+                <div key={sec.name} className={`flex flex-col gap-1 ${sec.symbols.length >= 4 ? 'col-span-2' : ''}`}>
+                    <div className="px-1 pt-3 text-[15px] font-semibold">{sec.name}</div>
                     <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-1">
                         {sec.symbols.map((s) => {
                             const q = quotes[s]
@@ -48,11 +49,11 @@ function Heatmap({ quotes }: { quotes: Record<string, Quote> }) {
                                     key={s}
                                     href={`/app?symbol=${s}`}
                                     title={q ? `${q.name}: ${price(q.price, q)} (${fmtPct(q.changePercent, 2, true)})` : s}
-                                    className={`flex min-h-[60px] flex-col items-center justify-center rounded-md px-1 text-center transition-[filter] hover:brightness-125 ${q ? heatText(q.changePercent) : 'text-paper'}`}
+                                    className={`flex min-h-[72px] flex-col items-center justify-center rounded-lg px-1 text-center transition-[filter] hover:brightness-125 ${q ? heatText(q.changePercent) : 'text-paper'}`}
                                     style={{ background: q ? heatColor(q.changePercent) : 'rgba(255,255,255,0.04)' }}
                                 >
-                                    <span className="text-sm font-semibold">{s}</span>
-                                    <span className="font-mono text-xs">{q ? fmtPct(q.changePercent, 2, true) : '…'}</span>
+                                    <span className="font-semibold">{s}</span>
+                                    <span className="text-[13px] tabular-nums">{q ? fmtPct(q.changePercent, 2, true) : '…'}</span>
                                 </Link>
                             )
                         })}
@@ -65,26 +66,50 @@ function Heatmap({ quotes }: { quotes: Record<string, Quote> }) {
 
 function MoverList({ title, rows }: { title: string; rows: Quote[] }) {
     return (
-        <div className="rounded-md border border-white/[0.08]">
-            <h3 className="border-b border-white/[0.08] px-4 py-3 text-sm font-medium text-white">{title}</h3>
-            <ul>
+        <div>
+            <h3 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h3>
+            <ul className="mt-4">
                 {rows.map((q) => (
-                    <li key={q.symbol}>
-                        <Link href={`/app?symbol=${encodeURIComponent(q.symbol)}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.03]">
+                    <li key={q.symbol} className="border-t border-paper/15">
+                        <Link href={`/app?symbol=${encodeURIComponent(q.symbol)}`} className="flex items-center justify-between gap-3 py-3.5 hover:text-yellow">
                             <span className="min-w-0">
-                                <span className="font-semibold text-white">{displaySymbol(q.symbol)}</span>
-                                <span className="ml-2 hidden truncate text-sm text-white/60 sm:inline">{q.name}</span>
+                                <span className="block font-semibold">{displaySymbol(q.symbol)}</span>
+                                <span className="block truncate text-sm text-paper/70">{q.name}</span>
                             </span>
-                            <span className="flex shrink-0 items-center gap-3 font-mono text-sm tabular-nums">
-                                <span className="text-white/80">{price(q.price, q)}</span>
-                                <span className={`w-16 text-right ${q.changePercent >= 0 ? 'text-green' : 'text-coral'}`}>{fmtPct(q.changePercent, 2, true)}</span>
+                            <span className="shrink-0 text-right tabular-nums">
+                                <span className={`block font-semibold ${q.changePercent >= 0 ? 'text-green' : 'text-coral'}`}>{fmtPct(q.changePercent, 2, true)}</span>
+                                <span className="block text-sm text-paper/70">{price(q.price, q)}</span>
                             </span>
                         </Link>
                     </li>
                 ))}
-                {!rows.length && Array.from({ length: 5 }).map((_, i) => <li key={i} className="mx-4 my-3 h-4 animate-pulse rounded bg-white/[0.05]" />)}
+                {!rows.length && Array.from({ length: 6 }).map((_, i) => <li key={i} className="border-t border-paper/15 py-3.5"><div className="h-11 animate-pulse rounded-lg bg-paper/[0.06]" /></li>)}
             </ul>
         </div>
+    )
+}
+
+const STANCE = { Bullish: ['text-green', 'bg-green'], Bearish: ['text-coral', 'bg-coral'], Neutral: ['text-paper', 'bg-paper'] } as const
+
+/** One line per symbol, best score first */
+function ScanList({ items, failed }: { items?: ScanItem[]; failed: boolean }) {
+    if (!items && failed) return <p className="mt-8 border-t border-paper/15 py-6 text-lg text-paper/80">The scores didn’t load. Refresh the page to try again.</p>
+    if (!items) return <div className="mt-8 grid gap-x-16 md:grid-cols-2">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="border-t border-paper/15 py-4"><div className="h-12 animate-pulse rounded-lg bg-paper/[0.06]" /></div>)}</div>
+    return (
+        <ol className="mt-8 grid gap-x-16 md:grid-cols-2">
+            {items.map((r) => (
+                <li key={r.symbol} className="border-t border-paper/15">
+                    <Link href={`/app?symbol=${encodeURIComponent(r.symbol)}`} className="group grid grid-cols-[56px_1fr_auto] items-center gap-4 py-4">
+                        <span className="font-display text-[34px] leading-none tabular-nums">{r.score}</span>
+                        <span className="min-w-0">
+                            <span className="flex items-baseline gap-2"><span className="font-semibold group-hover:text-yellow">{displaySymbol(r.symbol)}</span><span className={`text-sm ${STANCE[r.stance][0]}`}>{r.stance}</span></span>
+                            <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-paper/15"><span className={`block h-full rounded-full ${STANCE[r.stance][1]}`} style={{ width: `${r.score}%` }} /></span>
+                        </span>
+                        <span className="w-[92px] text-right text-sm"><span className="block font-semibold">{r.signal}</span><span className="block tabular-nums text-paper/70">{fmtPct(r.projectedChangePct, 1, true)}</span></span>
+                    </Link>
+                </li>
+            ))}
+        </ol>
     )
 }
 
@@ -98,63 +123,47 @@ export function Markets() {
     const breadth = sorted.length ? sorted.filter((q) => q.changePercent > 0).length / sorted.length : null
 
     return (
-        <div className="min-h-screen bg-ink text-white">
-            <div className="mx-auto max-w-[1400px] px-4 pb-20 pt-10 md:px-6">
-                <h1 className="font-display text-4xl font-normal md:text-5xl">Markets</h1>
-                <p className="mt-3 max-w-2xl text-white/60">
-                    Today’s moves across indices, large caps and crypto. Click any symbol to open it in the terminal.
-                </p>
+        <div className="bg-ink text-paper">
+            <PageHero video="markets" size="half" title="Markets">
+                <p className="mt-6 max-w-md text-lg leading-8 text-paper/85 md:text-xl">Today’s moves across indices, large companies and crypto. Click any symbol to open its chart.</p>
+                <Link href="/app" className={`mt-8 ${YELLOW}`}>Open the terminal</Link>
+            </PageHero>
 
-                <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <div className={`${WIDE} pb-24 pt-12 md:pt-16`}>
+                <h2 className="sr-only">Indices</h2>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
                     {indices.data?.items?.length ? indices.data.items.map((it) => <QuoteCard key={it.symbol} item={it} />) : INDICES.map((s) => <SkeletonCard key={s} />)}
                 </div>
 
-                <section className="mt-14">
-                    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                        <h2 className="font-display text-2xl font-normal md:text-3xl">Large-cap heatmap</h2>
+                <section className="mt-20 md:mt-28">
+                    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+                        <h2 className={TITLE}>Large-cap heatmap</h2>
                         {breadth != null && (
-                            <div className="flex items-center gap-3 text-sm text-white/60">
-                                <span>{Math.round(breadth * 100)}% advancing</span>
-                                <div className="flex h-2 w-40 overflow-hidden rounded-full bg-coral/70">
-                                    <div className="h-full bg-green" style={{ width: `${breadth * 100}%` }} />
-                                </div>
+                            <div className="pb-2">
+                                <div className="text-lg"><strong className="font-semibold">{Math.round(breadth * 100)}%</strong> of these are up today</div>
+                                <div aria-hidden className="mt-2 flex h-2.5 w-64 overflow-hidden rounded-full bg-coral"><div className="h-full bg-green" style={{ width: `${breadth * 100}%` }} /></div>
                             </div>
                         )}
                     </div>
-                    <Heatmap quotes={quotes} />
-                    <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-white/60">
+                    <div className="mt-6"><Heatmap quotes={quotes} /></div>
+                    <div className="mt-4 flex items-center justify-end gap-2.5 text-sm tabular-nums text-paper/70">
                         <span>−3%</span>
-                        <div className="h-2 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${heatColor(-3)}, ${heatColor(-1)}, ${FLAT}, ${heatColor(1)}, ${heatColor(3)})` }} />
+                        <div aria-hidden className="h-2.5 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${heatColor(-3)}, ${heatColor(-1)}, ${FLAT}, ${heatColor(1)}, ${heatColor(3)})` }} />
                         <span>+3%</span>
                     </div>
                 </section>
 
-                <section className="mt-14 grid gap-4 lg:grid-cols-3">
+                <section className="mt-20 grid gap-x-14 gap-y-14 md:mt-28 lg:grid-cols-3">
                     <MoverList title="Top gainers" rows={sorted.slice(0, 6)} />
                     <MoverList title="Top losers" rows={sorted.slice(-6).reverse()} />
-                    <MoverList title="Crypto" rows={CRYPTO.flatMap((s) => (crypto[s] ? [crypto[s]] : []))} />
+                    <MoverList title="Crypto" rows={CRYPTO.slice(0, 6).flatMap((s) => (crypto[s] ? [crypto[s]] : []))} />
                 </section>
 
-                <section id="scan" className="mt-14 scroll-mt-24">
-                    <h2 className="font-display text-2xl font-normal md:text-3xl">Model scan</h2>
-                    <p className="mt-2 max-w-2xl text-sm text-white/60">Ranked by UpTrade score. The 30-day signal comes from the ARIMA forecast with the original Buy / Hold / Sell thresholds.</p>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {scan.data?.items.map((r) => (
-                            <Link key={r.symbol} href={`/app?symbol=${encodeURIComponent(r.symbol)}`} className="rounded-md border border-white/[0.08] bg-white/[0.02] p-4 hover:border-white/20">
-                                <div className="flex items-center justify-between">
-                                    <span className="font-semibold">{displaySymbol(r.symbol)}</span>
-                                    <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${r.stance === 'Bullish' ? 'bg-green/10 text-green' : r.stance === 'Bearish' ? 'bg-coral/10 text-coral' : 'bg-paper/10 text-paper'}`}>{r.stance}</span>
-                                </div>
-                                <div className="mt-3 flex items-end justify-between">
-                                    <span className="font-display text-4xl font-normal">{r.score}</span>
-                                    <span className="text-right text-xs text-white/60">{r.signal}<br /><span className="font-mono">{fmtPct(r.projectedChangePct, 1, true)} / 30d</span></span>
-                                </div>
-                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-yellow" style={{ width: `${r.score}%` }} /></div>
-                            </Link>
-                        ))}
-                        {!scan.data && Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-36 animate-pulse rounded-md bg-white/[0.03]" />)}
-                    </div>
-                    <p className="mt-3 text-xs text-white/60">Model output for research only. Not financial advice.</p>
+                <section id="scan" className="mt-20 scroll-mt-24 md:mt-28">
+                    <h2 className={TITLE}>What our model says</h2>
+                    <p className="mt-5 max-w-2xl text-lg leading-8 text-paper/80">Each symbol gets a score out of 100, highest first. On the right is the model’s 30-day signal and the change it projects. It can be wrong, and <Link href="/docs#model" className={LINK}>the docs explain how it works</Link>.</p>
+                    <ScanList items={scan.data?.items} failed={!!scan.error} />
+                    <p className="mt-6 text-[15px] text-paper/70">Model output for research only. Not financial advice.</p>
                 </section>
             </div>
         </div>

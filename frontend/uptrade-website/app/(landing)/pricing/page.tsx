@@ -3,22 +3,23 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
+import { BLACK, PageHero, Title, TITLE, WIDE, YELLOW } from '@/components/site/page-hero'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 
 const INCLUDED = [
-    'Trader check-up: your fees and what your habits cost, worked out in your browser',
-    'Terminal: multi-pane charts, 5-minute to monthly bars, RSI, MACD, Bollinger Bands, drawing tools, up to 4 charts',
-    'UpTrade model on any symbol: 30-session ARIMA forecast with error band, composite score, anomaly markers',
-    'Strategy tester: four strategies on five years of daily data, with fees',
-    'Headline sentiment for any ticker',
-    'Markets page: indices, sector heatmap, gainers and losers',
-    'Dashboard and watchlist, synced to your account',
+    ['Trader check-up', 'Your fees and what your habits cost, worked out in your browser.'],
+    ['Terminal', 'Up to 4 charts at once, 5-minute to monthly bars, RSI, MACD, Bollinger Bands and drawing tools.'],
+    ['Forecasts', 'A 30-session ARIMA forecast with its error band, a score and unusual-day markers, on any symbol.'],
+    ['Strategy tester', 'Four strategies on five years of daily data, with fees.'],
+    ['News sentiment', 'Headlines rated for any ticker.'],
+    ['Markets', 'Indices, a sector heatmap, gainers and losers.'],
+    ['Dashboard', 'Your watchlist, synced to your account.'],
 ]
 
 const LIMITS = [
-    'Prices come from Yahoo Finance and can be delayed, by 15 minutes or more on some exchanges.',
-    'No order execution, broker connection, alerts or API — UpTrade is a research tool.',
-    'Model output is not investment advice; the backtests show where it loses.',
+    ['Prices can be late', 'They come from Yahoo Finance and can be delayed, by 15 minutes or more on some exchanges.'],
+    ['It’s a research tool', 'There is no order execution, broker connection, price alerts or API.'],
+    ['It isn’t investment advice', 'Model output can be wrong. The backtests show where it loses.'],
 ]
 
 export default function PricingPage() {
@@ -46,69 +47,72 @@ export default function PricingPage() {
     }
 
     return (
-        <div className="min-h-screen bg-ink text-paper">
-            <div className="mx-auto max-w-[1100px] px-5 pb-24 pt-14 md:px-8">
-                <div className="text-sm text-paper/60">Pricing</div>
-                <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.02] md:text-7xl">Free while we’re <em>in beta.</em></h1>
-                <p className="mt-5 max-w-xl text-[17px] leading-8 text-paper/60">
-                    Everything UpTrade does today is free. No card, no trial clock. An account is only needed to sync your watchlist.
-                </p>
+        <div className="bg-ink text-paper">
+            <PageHero video="pricing" title="Free while we’re in beta" center>
+                <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-paper/85 md:text-xl">Everything UpTrade does today is free. No card and no trial clock. You only need an account to sync your watchlist.</p>
+                <Link href="/checkup" className={`mt-8 ${YELLOW}`}>Check my trades</Link>
+            </PageHero>
 
-                <div className="mt-14 grid gap-12 md:grid-cols-[1.3fr_1fr]">
-                    <section className="border-t border-paper/15 pt-6">
-                        <div className="flex items-baseline justify-between">
-                            <h2 className="font-display text-3xl">Beta</h2>
-                            <div className="font-mono"><span className="text-3xl">$0</span><span className="text-sm text-paper/60"> / month</span></div>
-                        </div>
-                        <ul className="mt-6 space-y-3">
-                            {INCLUDED.map((i) => (
-                                <li key={i} className="flex gap-3 text-[15px] leading-6 text-paper/80">
-                                    <Check className="mt-1 h-4 w-4 shrink-0 text-yellow" />{i}
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="mt-8 flex flex-wrap gap-4">
-                            <Link href="/app" className="rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink hover:bg-white">Open the terminal</Link>
-                            <Link href="/signup?next=/dashboard" className="rounded-md border border-paper/15 px-5 py-3 text-sm hover:bg-paper/[0.05]">Create a free account</Link>
-                        </div>
-                        <div className="mt-10">
-                            <h3 className="text-sm text-paper/60">Good to know</h3>
-                            <ul className="mt-3 space-y-2 text-sm leading-6 text-paper/60">
-                                {LIMITS.map((l) => <li key={l}>— {l}</li>)}
-                            </ul>
-                        </div>
-                    </section>
-
-                    <section className="h-fit border border-paper/12 bg-panel p-7">
-                        <h2 className="font-display text-3xl">Pro, later.</h2>
-                        <p className="mt-3 text-[15px] leading-7 text-paper/60">
-                            We’ll add a paid plan once there’s something worth paying for — likely price alerts, more history and a
-                            faster data feed. Leave your email and we’ll tell you before it launches. Nothing changes for beta users without notice.
-                        </p>
-                        {state === 'done' ? (
-                            <p className="mt-6 text-[15px] text-green">You’re on the list. We’ll email {email.trim()} before Pro launches.</p>
-                        ) : (
-                            <form onSubmit={join} className="mt-6 flex flex-col gap-3 sm:flex-row">
-                                <input
-                                    type="email"
-                                    required
-                                    autoComplete="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="you@example.com"
-                                    aria-label="Email for the Pro waitlist"
-                                    className="min-w-0 flex-1 rounded-md border border-paper/15 bg-ink px-3.5 py-2.5 text-[15px] outline-none placeholder:text-paper/30 focus:border-yellow/70"
-                                />
-                                <button type="submit" disabled={state === 'saving'} className="rounded-full bg-yellow px-4 py-2.5 text-sm font-semibold text-ink hover:brightness-110 disabled:opacity-60">
-                                    {state === 'saving' ? 'Adding…' : 'Join the waitlist'}
-                                </button>
-                            </form>
-                        )}
-                        {state === 'error' && <p className="mt-3 text-sm text-coral" role="alert">{msg}</p>}
-                        <p className="mt-4 text-xs text-paper/60">One email when Pro is ready. No marketing list.</p>
-                    </section>
+            <section className="bg-green py-20 text-ink md:py-28">
+                <div className={`${WIDE} grid gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-20`}>
+                    <div>
+                        <Title a="$0 a month," b="everything included" />
+                        <p className="mt-6 max-w-md text-lg leading-8">There is one plan, and this is all of it.</p>
+                        <Link href="/signup?next=/dashboard" className={`mt-8 ${BLACK}`}>Create a free account</Link>
+                    </div>
+                    <dl className="self-start rounded-[28px] bg-paper px-6 py-3 md:px-9 md:py-4">
+                        {INCLUDED.map(([name, text]) => (
+                            <div key={name} className="flex gap-4 border-ink/15 py-5 [&:not(:last-child)]:border-b">
+                                <Check aria-hidden className="mt-0.5 h-6 w-6 shrink-0" strokeWidth={3} />
+                                <div><dt className="text-xl font-semibold tracking-[-0.01em]">{name}</dt><dd className="mt-1 text-[17px] leading-7">{text}</dd></div>
+                            </div>
+                        ))}
+                    </dl>
                 </div>
-            </div>
+            </section>
+
+            <section className="py-20 md:py-28">
+                <div className={WIDE}>
+                    <h2 className={TITLE}>Good to know</h2>
+                    <dl className="mt-10 md:mt-14">
+                        {LIMITS.map(([what, why]) => (
+                            <div key={what} className="grid gap-2 border-t border-paper/20 py-7 md:grid-cols-2 md:gap-12">
+                                <dt className="text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[32px]">{what}</dt>
+                                <dd className="text-lg leading-8 text-paper/80">{why}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </section>
+
+            <section className="pb-24 md:pb-32">
+                <div className={WIDE}>
+                    <div className="grid gap-10 rounded-[28px] bg-panel p-7 md:p-12 lg:grid-cols-2 lg:gap-20">
+                        <div>
+                            <h2 className="font-display text-[36px] leading-[1.04] md:text-5xl">A paid plan comes later</h2>
+                            <p className="mt-5 text-lg leading-8 text-paper/80">We’ll add one when there’s something worth paying for: likely price alerts, more history and faster data. Nothing changes for beta users without notice.</p>
+                        </div>
+                        <div className="self-center">
+                            {state === 'done' ? (
+                                <p className="text-xl font-semibold leading-8 text-green">You’re on the list. We’ll email {email.trim()} before Pro launches.</p>
+                            ) : (
+                                <form onSubmit={join}>
+                                    <label htmlFor="waitlist" className="block font-semibold">Hear about it first</label>
+                                    <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                                        <input
+                                            id="waitlist" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
+                                            className="min-w-0 flex-1 rounded-full border border-paper/35 bg-ink px-5 py-3.5 text-base outline-none placeholder:text-paper/55 focus:border-yellow"
+                                        />
+                                        <button type="submit" disabled={state === 'saving'} className={`${YELLOW} disabled:opacity-60`}>{state === 'saving' ? 'Adding…' : 'Join the waitlist'}</button>
+                                    </div>
+                                </form>
+                            )}
+                            {state === 'error' && <p className="mt-3 text-[15px] text-coral" role="alert">{msg}</p>}
+                            <p className="mt-4 text-[15px] text-paper/70">One email when Pro is ready. No marketing list.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     )
 }

@@ -1,319 +1,92 @@
-'use client'
+import Image from 'next/image'
+import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
+import { BLACK, GHOST, PageHero, TITLE, Title, WIDE, YELLOW } from '@/components/site/page-hero'
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Github, Linkedin, Twitter, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
+export const metadata = { title: 'About', description: 'Who builds UpTrade, how it started in summer 2025, and what it is made of.' }
 
-// Only claims we can stand behind; add metrics back once they're measured.
-const timeline = [
-    {
-        year: 'Summer 2025',
-        title: 'Started UpTrade',
-        description: 'Began building a research tool that puts charts, a forecasting model and news sentiment in one place.'
-    },
-    {
-        year: '2026',
-        title: 'Public Beta',
-        description: 'Opened the terminal, the forecasting model and the strategy tester to everyone, free.'
-    },
-];
+// Only claims we can stand behind; add metrics once they're measured.
+const TIMELINE = [
+    ['Summer 2025', 'Started UpTrade', 'Began building a research tool that puts charts, a forecasting model and news sentiment in one place.'],
+    ['2026', 'Public beta', 'Opened the terminal, the forecasting model and the strategy tester to everyone, free.'],
+    ['December 2026', 'Trader check-up', 'Added a report that reads your own trades and shows what your habits cost you.'],
+]
 
-const stats = [
-    { value: '5 yrs', label: 'Daily history per symbol' },
-    { value: '4', label: 'Strategies to backtest' },
-    { value: '30d', label: 'Forecast horizon, with error band' },
-];
-
-const founderImages = [
-    {
-        src: '/images/founder/pitch_1.png',
-        caption: 'Pitching UpTrade at the GEAC Investor Summit',
-        context: 'Value Tiers & Enterprise Access'
-    },
-    {
-        src: '/images/founder/pitch_2.png',
-        caption: 'Introducing the Intelligence Loop',
-        context: 'TradeX & TradeSphere Demo'
-    },
-    {
-        src: '/images/founder/pitch_3.png',
-        caption: 'Addressing the Core Problem',
-        context: 'PITCH STAGE - Investor Demo Day'
-    },
-];
-
-const techStack = `# How UpTrade is built
-
-## App
-- Next.js on Vercel (terminal, site, API routes)
-- TradingView Lightweight Charts
-
-## Data
-- Yahoo Finance (prices, history, search, headlines)
-- Cached at the edge per symbol and interval
-
-## Model
-- UpTrade model in TypeScript: ARIMA(5,1,0),
-  factor score, anomaly detection, backtester
-- Optional FinBERT sentiment via Hugging Face
-
-## Accounts
-- Supabase Auth + Postgres (row-level security)`;
-
+const BUILT = [
+    ['The check-up', 'Runs entirely in your browser. Your trade file is never uploaded.'],
+    ['The model', 'Written in TypeScript: an ARIMA(5,1,0) forecast 30 days ahead with its error band, a factor score, anomaly detection and a backtester with four strategies. Headline sentiment can use FinBERT through Hugging Face.'],
+    ['The data', 'Prices, five years of daily history, symbol search and headlines come from Yahoo Finance.'],
+    ['The app', 'Next.js on Vercel, with TradingView’s open-source Lightweight Charts. Accounts use Supabase, where each account can only read its own watchlist.'],
+]
 
 export default function AboutPage() {
-    const [currentImage, setCurrentImage] = useState(0);
-    const [isHovered, setIsHovered] = useState(false);
-
-    // Auto-advance carousel
-    useEffect(() => {
-        if (isHovered) return;
-        const interval = setInterval(() => {
-            setCurrentImage((prev) => (prev + 1) % founderImages.length);
-        }, 4000);
-        return () => clearInterval(interval);
-    }, [isHovered]);
-
-    const nextImage = () => setCurrentImage((prev) => (prev + 1) % founderImages.length);
-    const prevImage = () => setCurrentImage((prev) => (prev - 1 + founderImages.length) % founderImages.length);
-
     return (
-        <div className="min-h-screen">
-            {/* Hero */}
-            <section className="pt-32 pb-16 px-6">
-                <div className="max-w-3xl mx-auto text-center">
-                    <motion.h1
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight tracking-tight"
-                    >
-                        Built by traders who were tired of being slow.
-                    </motion.h1>
-                    <motion.p
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 }}
-                        className="text-lg text-paper/60 leading-relaxed"
-                    >
-                        We watched retail traders lose to institutional speed.
-                        UpTrade exists to close that gap.
-                    </motion.p>
-                </div>
-            </section>
+        <div className="bg-ink text-paper">
+            <PageHero video="about" title={<><span className="block">First the market.</span> <span className="block">Then the trader.</span></>} center>
+                <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-paper/85 md:text-xl">UpTrade began as charts and a forecasting model. Now it reads your own trades too, and shows what your habits cost you.</p>
+            </PageHero>
 
-            {/* Founder Showcase - Image Carousel */}
-            <section className="py-16 px-6">
-                <div className="max-w-4xl mx-auto">
-                    <h2 className="font-display text-3xl mb-8">
-                        // Founder in Action
-                    </h2>
-
-                    <div
-                        className="relative group"
-                        onMouseEnter={() => setIsHovered(true)}
-                        onMouseLeave={() => setIsHovered(false)}
-                    >
-                        {/* Main Image Container */}
-                        <motion.div
-                            className="relative aspect-[16/10] rounded-xl overflow-hidden border border-white/10 bg-panel"
-                            whileHover={{ scale: 1.01 }}
-                            transition={{ duration: 0.3 }}
-                        >
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={currentImage}
-                                    initial={{ opacity: 0, x: 50 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -50 }}
-                                    transition={{ duration: 0.5, ease: "easeInOut" }}
-                                    className="absolute inset-0"
-                                >
-                                    <Image
-                                        src={founderImages[currentImage].src}
-                                        alt={founderImages[currentImage].caption}
-                                        fill
-                                        className="object-cover"
-                                        priority
-                                    />
-                                    {/* Gradient Overlay */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-transparent" />
-                                </motion.div>
-                            </AnimatePresence>
-
-                            {/* Caption */}
-                            <motion.div
-                                className="absolute bottom-0 left-0 right-0 p-6"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3 }}
-                            >
-                                <div className="flex items-center gap-2 mb-2">
-                                    <span className="w-2 h-2 bg-yellow rounded-full animate-pulse" />
-                                    <span className="text-yellow text-sm">
-                                        {founderImages[currentImage].context}
-                                    </span>
-                                </div>
-                                <p className="text-white text-lg font-medium">
-                                    {founderImages[currentImage].caption}
-                                </p>
-                            </motion.div>
-
-                            {/* Navigation Arrows */}
-                            <button
-                                onClick={prevImage}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-ink/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-yellow hover:border-yellow hover:text-ink"
-                            >
-                                <ChevronLeft className="w-5 h-5" />
-                            </button>
-                            <button
-                                onClick={nextImage}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-ink/80 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-yellow hover:border-yellow hover:text-ink"
-                            >
-                                <ChevronRight className="w-5 h-5" />
-                            </button>
-                        </motion.div>
-
-                        {/* Dots Indicator */}
-                        <div className="flex justify-center gap-2 mt-4">
-                            {founderImages.map((_, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => setCurrentImage(idx)}
-                                    className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImage
-                                            ? 'w-8 bg-yellow'
-                                            : 'w-1.5 bg-white/30 hover:bg-white/50'
-                                        }`}
-                                />
-                            ))}
+            <section className="py-20 md:py-28">
+                <div className={WIDE}>
+                    <figure>
+                        <Image src="/images/founder/pitch_3.png" alt="Saksham Mishra on stage in front of an audience, with a slide titled Problem behind them" width={1024} height={682} sizes="(min-width: 1280px) 1216px, 100vw" className="h-auto w-full rounded-[20px] md:rounded-[28px]" />
+                        <figcaption className="mt-4 text-[15px] text-paper/75">On the pitch stage at an investor demo day</figcaption>
+                    </figure>
+                    <div className="mt-12 grid gap-10 md:mt-16 md:grid-cols-[1.35fr_1fr] md:items-center md:gap-20">
+                        <div>
+                            <h2 className={TITLE}><span className="block text-coral">Saksham Mishra</span> <span className="block">Founder and CEO</span></h2>
+                            <p className="mt-6 max-w-xl text-lg leading-8 text-paper/80">Saksham started UpTrade in summer 2025 and has pitched it at the GEAC Investor Summit. The team’s research has been peer-reviewed for finance and regulatory-technology venues.</p>
+                            <Link href="/research" className={`mt-8 ${YELLOW}`}>Read about the research</Link>
                         </div>
-
-                        {/* Floating Badge */}
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.5 }}
-                            className="absolute -top-4 -right-4 bg-yellow text-ink px-3 py-1.5 rounded-full font-mono text-xs font-bold shadow-lg shadow-yellow/30"
-                        >
-                            Live Pitch
-                        </motion.div>
+                        <Image src="/images/founder/pitch_2.png" alt="Saksham Mishra presenting UpTrade’s phone screens on a large slide" width={640} height={960} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[4/5] h-auto w-full rounded-[20px] object-cover object-bottom md:rounded-[28px]" />
                     </div>
-
-                    {/* Founder Info Card */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        className="mt-8 bg-panel border border-white/10 rounded-lg p-6 flex items-center gap-6"
-                    >
-                        <div className="w-16 h-16 bg-gradient-to-br from-coral to-coral rounded-lg flex items-center justify-center text-white font-bold font-mono text-xl">
-                            SM
-                        </div>
-                        <div className="flex-1">
-                            <div className="text-white font-bold text-lg">Saksham Mishra</div>
-                            <div className="text-paper/60 text-sm">Founder & CEO</div>
-                            <div className="text-xs text-paper/60 mt-1 font-mono">
-                                Building the future of trading intelligence
-                            </div>
-                        </div>
-                        <div className="flex gap-3">
-                            <a href="https://linkedin.com" className="text-paper/60 hover:text-yellow transition-colors">
-                                <Linkedin className="w-5 h-5" />
-                            </a>
-                            <a href="https://twitter.com" className="text-paper/60 hover:text-yellow transition-colors">
-                                <Twitter className="w-5 h-5" />
-                            </a>
-                            <a href="https://github.com" className="text-paper/60 hover:text-yellow transition-colors">
-                                <Github className="w-5 h-5" />
-                            </a>
-                        </div>
-                    </motion.div>
                 </div>
             </section>
 
-            {/* Timeline */}
-            <section className="py-16 px-6">
-                <div className="max-w-3xl mx-auto">
-                    <h2 className="font-display text-3xl mb-8">
-                        // Timeline
-                    </h2>
-                    <div className="space-y-8 border-l-2 border-white/10 pl-8">
-                        {timeline.map((item, idx) => (
-                            <motion.div
-                                key={item.year}
-                                initial={{ opacity: 0, x: -20 }}
-                                whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true }}
-                                transition={{ delay: idx * 0.1 }}
-                                className="relative"
-                            >
-                                <div className="absolute -left-[41px] w-4 h-4 rounded-full bg-yellow border-4 border-ink" />
-                                <div className="text-yellow font-mono text-sm mb-1">{item.year}</div>
-                                <h3 className="text-white font-bold text-lg mb-2">{item.title}</h3>
-                                <p className="text-paper/60 text-sm leading-relaxed">{item.description}</p>
-                            </motion.div>
+            <section className="pb-20 md:pb-28">
+                <div className={WIDE}>
+                    <h2 className={TITLE}>How we got here</h2>
+                    <ol className="mt-10 md:mt-14">
+                        {TIMELINE.map(([when, what, text]) => (
+                            <li key={when} className="grid gap-x-12 gap-y-2 border-t border-paper/20 py-7 md:grid-cols-[1fr_1.2fr_1.6fr]">
+                                <span className="text-lg text-paper/75 md:text-2xl">{when}</span>
+                                <h3 className="text-2xl font-semibold tracking-[-0.02em]">{what}</h3>
+                                <p className="text-lg leading-8 text-paper/80">{text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            <section className="bg-green py-20 text-ink md:py-28">
+                <div className={`${WIDE} grid gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-20`}>
+                    <div>
+                        <Title a="What it’s" b="made of" />
+                        <p className="mt-6 max-w-md text-lg leading-8">Nothing hidden. Every calculation the terminal shows is written down in the docs.</p>
+                        <Link href="/docs" className={`mt-8 ${BLACK}`}>Read the docs</Link>
+                    </div>
+                    <div className="self-start rounded-[28px] bg-paper px-6 py-3 md:px-9 md:py-4">
+                        {BUILT.map(([name, text], i) => (
+                            <details key={name} open={i === 0} className="group border-ink/15 [&:not(:last-child)]:border-b">
+                                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-xl font-semibold leading-snug tracking-[-0.01em] md:py-6 md:text-2xl [&::-webkit-details-marker]:hidden">
+                                    {name}<ChevronDown aria-hidden className="h-6 w-6 shrink-0 transition-transform group-open:rotate-180" />
+                                </summary>
+                                <p className="pb-6 pr-6 text-[17px] leading-7">{text}</p>
+                            </details>
                         ))}
                     </div>
                 </div>
             </section>
 
-            {/* Stats */}
-            <section className="py-16 px-6 border-y border-white/10">
-                <div className="max-w-3xl mx-auto">
-                    <div className="grid grid-cols-3 gap-8">
-                        {stats.map((stat, idx) => (
-                            <motion.div
-                                key={stat.label}
-                                className="text-center"
-                                initial={{ opacity: 0, y: 20 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                transition={{ delay: idx * 0.1 }}
-                            >
-                                <div className="text-3xl md:text-4xl font-bold text-white font-mono">
-                                    {stat.value}
-                                </div>
-                                <div className="text-sm text-paper/60 mt-1">{stat.label}</div>
-                            </motion.div>
-                        ))}
+            <section className="py-24 text-center md:py-32">
+                <div className={WIDE}>
+                    <h2 className={`${TITLE} mx-auto max-w-[16ch]`}>Tell us what you’d want it to do</h2>
+                    <div className="mt-9 flex flex-wrap justify-center gap-3">
+                        <Link href="/contact" className={YELLOW}>Write to us</Link>
+                        <Link href="/contact?topic=business" className={GHOST}>For brokers and researchers</Link>
                     </div>
                 </div>
             </section>
-
-            {/* Tech Stack */}
-            <section className="py-16 px-6">
-                <div className="max-w-3xl mx-auto">
-                    <h2 className="font-display text-3xl mb-8">
-                        // Tech Stack
-                    </h2>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        whileInView={{ opacity: 1 }}
-                        viewport={{ once: true }}
-                        className="bg-panel border border-white/10 rounded-lg overflow-hidden"
-                    >
-                        <div className="flex items-center gap-2 px-4 py-2 bg-ink border-b border-white/10">
-                            <div className="w-3 h-3 rounded-full bg-coral" />
-                            <div className="w-3 h-3 rounded-full bg-yellow" />
-                            <div className="w-3 h-3 rounded-full bg-green" />
-                            <span className="text-xs text-paper/60 font-mono ml-2">architecture.md</span>
-                        </div>
-                        <pre className="p-4 text-sm font-mono text-paper/60 overflow-x-auto whitespace-pre-wrap">
-                            {techStack.split('\n').map((line, i) => {
-                                if (line.startsWith('# ')) {
-                                    return <div key={i} className="text-white font-bold">{line}</div>;
-                                } else if (line.startsWith('## ')) {
-                                    return <div key={i} className="text-yellow mt-4">{line}</div>;
-                                } else if (line.startsWith('- ')) {
-                                    return <div key={i} className="text-paper/60 pl-2">{line}</div>;
-                                }
-                                return <div key={i}>{line}</div>;
-                            })}
-                        </pre>
-                    </motion.div>
-                </div>
-            </section>
-
         </div>
-    );
+    )
 }
