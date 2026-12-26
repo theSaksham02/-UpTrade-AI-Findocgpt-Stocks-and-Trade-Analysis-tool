@@ -32,11 +32,11 @@ async function open(w, h) {
 }
 
 const probe = await open(16, 16)
-const scenes = await probe.page.evaluate(() => Object.fromEntries(Object.entries(window.SCENES).map(([k, v]) => [k, { seconds: v.seconds, still: v.still }])))
+const scenes = await probe.page.evaluate(() => Object.fromEntries(Object.entries(window.SCENES).map(([k, v]) => [k, { seconds: v.seconds, still: v.still, tall: v.tall, crf: v.crf }])))
 await probe.page.close()
 await mkdir(out, { recursive: true })
 
-const jobs = Object.keys(scenes).filter((n) => !only.length || only.includes(n)).flatMap((n) => Object.entries(SHAPES).map(([shape, size]) => ({ n, shape, size })))
+const jobs = Object.keys(scenes).filter((n) => !only.length || only.includes(n)).flatMap((n) => Object.entries(SHAPES).map(([shape, size]) => ({ n, shape, size: (shape === 'tall' && scenes[n].tall) || size })))
 await Promise.all(jobs.map(async ({ n, shape, size: [w, h] }) => {
     const { page, frame } = await open(w, h)
     if (stills) {
@@ -45,7 +45,7 @@ await Promise.all(jobs.map(async ({ n, shape, size: [w, h] }) => {
     }
     const file = join(out, `${n}-${shape}.mp4`)
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
-        '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p',
+        '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(scenes[n].crf ?? 25), '-pix_fmt', 'yuv420p',
         '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] })
     const total = scenes[n].seconds * FPS
     // The video opens on the same frame as its still, so nothing jumps when it starts

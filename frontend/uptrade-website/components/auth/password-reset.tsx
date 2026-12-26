@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import { isAuthConfigured } from '@/lib/supabase/config'
+import { LINK } from '@/components/site/page-hero'
 import { AuthShell, buttonClass, inputClass } from './auth-form'
 import { useSession } from './use-session'
 
@@ -36,18 +37,18 @@ export function ForgotPasswordForm() {
 
     return (
         <AuthShell title="Reset your password" subtitle="We'll email you a link to choose a new one" error={error} notice={notice}>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                    <label htmlFor="email" className="block text-sm text-paper/60 mb-2">Email</label>
+                    <label htmlFor="email" className="block font-semibold">Email</label>
                     <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={disabled} className={inputClass} placeholder="you@example.com" />
                 </div>
                 <button type="submit" disabled={disabled} className={buttonClass}>
-                    {busy ? 'Please wait…' : 'Send Reset Link'}
+                    {busy ? 'Please wait…' : 'Send reset link'}
                 </button>
             </form>
 
-            <p className="text-center text-paper/60 text-sm mt-6">
-                Remembered it? <Link href="/login" className="text-yellow hover:underline">Sign in</Link>
+            <p className="mt-7 text-paper/80">
+                Remembered it? <Link href="/login" className={LINK}>Sign in</Link>
             </p>
         </AuthShell>
     )
@@ -92,13 +93,13 @@ export function ResetPasswordForm() {
             subtitle={user?.email ? `For ${user.email}` : 'Pick something you haven’t used here before'}
             error={noSession ? 'This reset link is invalid or has expired. Request a new one below.' : error}
         >
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                    <label htmlFor="password" className="block text-sm text-paper/60 mb-2">New password</label>
+                    <label htmlFor="password" className="block font-semibold">New password</label>
                     <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={disabled} className={inputClass} placeholder="At least 8 characters" />
                 </div>
                 <div>
-                    <label htmlFor="confirm" className="block text-sm text-paper/60 mb-2">Confirm new password</label>
+                    <label htmlFor="confirm" className="block font-semibold">Confirm new password</label>
                     <input id="confirm" type="password" required minLength={8} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} disabled={disabled} className={inputClass} placeholder="Type it again" />
                 </div>
                 <button type="submit" disabled={disabled} className={buttonClass}>
@@ -106,9 +107,9 @@ export function ResetPasswordForm() {
                 </button>
             </form>
 
-            <p className="text-center text-paper/60 text-sm mt-6">
+            <p className="mt-7 text-paper/80">
                 {noSession
-                    ? <Link href="/forgot-password" className="text-yellow hover:underline">Send a new reset link</Link>
+                    ? <Link href="/forgot-password" className={LINK}>Send a new reset link</Link>
                     : <Link href="/app" className="text-paper/60 hover:text-paper/60">Cancel and go to the terminal</Link>}
             </p>
         </AuthShell>

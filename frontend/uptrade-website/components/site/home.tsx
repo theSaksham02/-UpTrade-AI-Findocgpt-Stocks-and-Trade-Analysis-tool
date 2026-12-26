@@ -15,17 +15,7 @@ import { fmtPct, useApi } from '@/components/uptrade-terminal/hooks'
 import { FeeBar, VerdictTag } from './checkup-parts'
 import { useConverted } from './currency'
 import { HeroVideo } from './hero-video'
-
-const PILL = 'inline-block rounded-full px-7 py-3.5 text-base font-semibold'
-const YELLOW = `${PILL} bg-yellow text-ink hover:bg-paper`
-const BLACK = `${PILL} bg-ink text-paper hover:bg-paper hover:text-ink`
-const WIDE = 'mx-auto max-w-[1280px] px-5 md:px-8'
-const TITLE = 'font-display text-[40px] leading-[1.04] md:text-[56px]'
-
-/** Two-line title: the first line in the section's colour */
-function Title({ a, b, tone = '' }: { a: string; b: string; tone?: string }) {
-    return <h2 className={TITLE}><span className={`block ${tone}`}>{a}</span> <span className="block">{b}</span></h2>
-}
+import { BLACK, Title, TITLE, WIDE, YELLOW } from './page-hero'
 
 function useExample() {
     // The same code the check-up page runs, so the example can't drift from the product

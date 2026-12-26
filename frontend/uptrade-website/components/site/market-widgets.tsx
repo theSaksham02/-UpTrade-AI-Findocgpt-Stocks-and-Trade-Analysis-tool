@@ -1,12 +1,10 @@
 'use client'
 
 import { CORAL, GREEN } from '@/lib/theme'
-import { useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { AreaSeries, ColorType, createChart, CrosshairMode, LineStyle, type UTCTimestamp } from 'lightweight-charts'
 import type { Quote } from '@/lib/market/types'
 import { price } from '@/lib/currency'
-import { displaySymbol, fmtPct } from '@/components/uptrade-terminal/hooks'
+import { fmtPct } from '@/components/uptrade-terminal/hooks'
 
 export const UP = GREEN
 export const DOWN = CORAL
@@ -44,67 +42,15 @@ export function QuoteCard({ item }: { item: OverviewItem }) {
     const q = item.quote
     const up = q.changePercent >= 0
     return (
-        <Link
-            href={`/app?symbol=${encodeURIComponent(item.symbol)}`}
-            className="group block rounded-md border border-white/[0.08] bg-white/[0.03] p-4 transition-colors hover:border-white/20 hover:bg-white/[0.06]"
-        >
-            <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-white">{q.name}</div>
-                    <div className="text-xs text-white/60">{displaySymbol(item.symbol)}</div>
-                </div>
-                <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${up ? 'bg-green/10 text-green' : 'bg-coral/10 text-coral'}`}>
-                    {fmtPct(q.changePercent, 2, true)}
-                </span>
-            </div>
-            <div className="mt-3 font-mono text-xl font-medium tabular-nums text-white">
-                {price(q.price, q)}
-            </div>
-            <Sparkline points={item.spark} up={item.spark.length > 1 ? item.spark[item.spark.length - 1].value >= item.spark[0].value : up} className="mt-2 h-12 w-full" />
+        <Link href={`/app?symbol=${encodeURIComponent(item.symbol)}`} className="block rounded-2xl bg-panel p-4 hover:bg-[#1f1f1f] md:p-5">
+            <div className="truncate text-[15px] font-semibold" title={q.name}>{q.name}</div>
+            <div className="mt-2 truncate text-xl font-semibold tabular-nums tracking-[-0.02em]">{price(q.price, q)}</div>
+            <div className={`text-[15px] tabular-nums ${up ? 'text-green' : 'text-coral'}`}>{fmtPct(q.changePercent, 2, true)}</div>
+            <Sparkline points={item.spark} up={item.spark.length > 1 ? item.spark[item.spark.length - 1].value >= item.spark[0].value : up} className="mt-3 h-12 w-full" />
         </Link>
     )
 }
 
 export function SkeletonCard() {
-    return <div className="h-[150px] animate-pulse rounded-md border border-white/[0.06] bg-white/[0.03]" />
-}
-
-// Large area chart used in the hero
-export function HeroChart({ points }: { points: { time: number; value: number }[] }) {
-    const ref = useRef<HTMLDivElement>(null)
-    useEffect(() => {
-        if (!ref.current || points.length < 2) return
-        const up = points[points.length - 1].value >= points[0].value
-        const color = up ? UP : DOWN
-        const chart = createChart(ref.current, {
-            autoSize: true,
-            layout: {
-                background: { type: ColorType.Solid, color: 'transparent' },
-                textColor: 'rgba(255,255,255,0.45)',
-                fontFamily: getComputedStyle(document.body).getPropertyValue('--font-body').trim() || 'sans-serif',
-                fontSize: 11,
-                attributionLogo: false,
-            },
-            grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(255,255,255,0.05)' } },
-            rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.15, bottom: 0.05 } },
-            timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
-            crosshair: {
-                mode: CrosshairMode.Magnet,
-                vertLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
-                horzLine: { color: 'rgba(255,255,255,0.25)', style: LineStyle.Dashed, labelBackgroundColor: '#262626' },
-            },
-            handleScroll: false,
-            handleScale: false,
-        })
-        const s = chart.addSeries(AreaSeries, {
-            lineColor: color, lineWidth: 2,
-            topColor: up ? 'rgba(34,197,94,0.28)' : 'rgba(239,68,68,0.28)',
-            bottomColor: 'rgba(0,0,0,0)',
-            priceLineVisible: false,
-        })
-        s.setData(points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })))
-        chart.timeScale().fitContent()
-        return () => chart.remove()
-    }, [points])
-    return <div ref={ref} className="h-full w-full" />
+    return <div className="h-[178px] animate-pulse rounded-2xl bg-paper/[0.06]" />
 }

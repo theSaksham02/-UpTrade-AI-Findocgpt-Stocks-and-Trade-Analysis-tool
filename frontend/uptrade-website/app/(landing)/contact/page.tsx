@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { LINK, PageBand, WIDE, YELLOW } from '@/components/site/page-hero'
 
 const TOPICS = [
     { id: 'general', label: 'General question' },
@@ -11,7 +12,7 @@ const TOPICS = [
     { id: 'account', label: 'My account or data deletion' },
 ] as const
 
-const field = 'w-full rounded-md border border-paper/15 bg-panel px-3.5 py-2.5 text-[15px] text-paper outline-none placeholder:text-paper/30 focus:border-yellow/70'
+const field = 'mt-2 block min-h-[54px] w-full rounded-2xl border border-paper/35 bg-ink px-4 py-3.5 text-base text-paper outline-none placeholder:text-paper/55 focus:border-yellow'
 
 export default function ContactPage() {
     const [form, setForm] = useState({ email: '', topic: 'general', message: '', website: '' })
@@ -40,54 +41,58 @@ export default function ContactPage() {
     }
 
     return (
-        <div className="min-h-screen bg-ink text-paper">
-            <div className="mx-auto grid max-w-[1100px] gap-14 px-5 pb-24 pt-14 md:grid-cols-[1fr_1.2fr] md:px-8">
-                <div>
-                    <div className="text-sm text-paper/60">Contact</div>
-                    <h1 className="mt-3 font-display text-5xl leading-[1.02] md:text-6xl">Tell us what’s <em>not working.</em></h1>
-                    <p className="mt-5 max-w-sm text-[15px] leading-7 text-paper/60">
-                        UpTrade is in free beta and built by a small team. Bug reports, wrong prices and feature requests all
-                        come here, and we read every one.
-                    </p>
-                    <ul className="mt-8 space-y-3 border-t border-paper/12 pt-6 text-sm text-paper/60">
-                        <li>To delete your account and data, choose <span className="text-paper">“My account or data deletion”</span> and send from the email you signed up with.</li>
-                        <li>For how the model and data work, see the <Link href="/docs" className="text-paper underline underline-offset-4">docs</Link>.</li>
-                    </ul>
-                </div>
-
+        <div className="bg-ink text-paper">
+            <PageBand title="Tell us what’s not working">
+                <p className="mt-5 max-w-lg text-lg leading-8 text-paper/85">UpTrade is in free beta and built by a small team. Bug reports, wrong prices and feature requests all come here, and we read every one.</p>
+            </PageBand>
+            <div className={`${WIDE} grid gap-14 pb-28 pt-10 md:grid-cols-[1.5fr_1fr] md:gap-20 md:pt-14`}>
                 <div>
                     {state === 'sent' ? (
-                        <div className="border border-paper/12 bg-panel p-8">
-                            <h2 className="font-display text-3xl">Thanks — message received.</h2>
-                            <p className="mt-3 text-[15px] text-paper/60">We’ll reply to {form.email}, usually within two working days.</p>
-                            <button onClick={() => { setForm({ email: form.email, topic: 'general', message: '', website: '' }); setState('idle') }} className="mt-6 text-sm text-paper/75 underline underline-offset-4 hover:text-paper">
+                        <div className="rounded-[28px] bg-panel p-8 md:p-12">
+                            <h2 className="font-display text-[36px] leading-[1.04] md:text-5xl">Thanks, we have it</h2>
+                            <p className="mt-4 text-lg leading-8 text-paper/80">We’ll reply to {form.email}, usually within two working days.</p>
+                            <button onClick={() => { setForm({ email: form.email, topic: 'general', message: '', website: '' }); setState('idle') }} className={`mt-6 ${LINK}`}>
                                 Send another
                             </button>
                         </div>
                     ) : (
-                        <form onSubmit={submit} className="space-y-5">
+                        <form onSubmit={submit} className="space-y-6">
                             <label className="block">
-                                <span className="mb-1.5 block text-sm text-paper/70">Your email</span>
+                                <span className="font-semibold">Your email</span>
                                 <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={field} placeholder="you@example.com" />
                             </label>
                             <label className="block">
-                                <span className="mb-1.5 block text-sm text-paper/70">Topic</span>
+                                <span className="font-semibold">Topic</span>
                                 <select value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} className={field}>
                                     {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                                 </select>
                             </label>
                             <label className="block">
-                                <span className="mb-1.5 block text-sm text-paper/70">Message</span>
+                                <span className="font-semibold">Message</span>
                                 <textarea required minLength={5} maxLength={5000} rows={7} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={field} placeholder="What happened, and on which symbol or page?" />
                             </label>
                             {/* Honeypot: hidden from people, filled by bots */}
                             <input type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="hidden" aria-hidden />
-                            {state === 'error' && <p className="text-sm text-coral" role="alert">{error}</p>}
-                            <button type="submit" disabled={state === 'sending'} className="rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink hover:bg-white disabled:opacity-60">
+                            {state === 'error' && <p className="rounded-2xl bg-coral px-5 py-4 font-semibold text-ink" role="alert">{error}</p>}
+                            <button type="submit" disabled={state === 'sending'} className={`${YELLOW} disabled:opacity-60`}>
                                 {state === 'sending' ? 'Sending…' : 'Send message'}
                             </button>
                         </form>
                     )}
+                </div>
+                <div className="space-y-9 md:pt-1">
+                    <section>
+                        <h2 className="text-2xl font-semibold tracking-[-0.02em]">Delete your data</h2>
+                        <p className="mt-2 text-[17px] leading-7 text-paper/80">Choose “My account or data deletion” and send it from the email you signed up with.</p>
+                    </section>
+                    <section>
+                        <h2 className="text-2xl font-semibold tracking-[-0.02em]">How it works</h2>
+                        <p className="mt-2 text-[17px] leading-7 text-paper/80">The model and the data are explained in the <Link href="/docs" className={LINK}>docs</Link>.</p>
+                    </section>
+                    <section>
+                        <h2 className="text-2xl font-semibold tracking-[-0.02em]">Something wrong in your report?</h2>
+                        <p className="mt-2 text-[17px] leading-7 text-paper/80">Tell us your broker and what looked off. Please don’t paste your trades.</p>
+                    </section>
                 </div>
             </div>
         </div>

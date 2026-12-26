@@ -10,7 +10,7 @@ type Shape = 'wide' | 'tall'
  * loads once the section is near the screen and stops when it leaves. People who ask for reduced
  * motion or data saving keep the still, and can press play. Videos come from scripts/videos.
  */
-export function HeroVideo({ name, first = false }: { name: string; first?: boolean }) {
+export function HeroVideo({ name, first = false, button = 'bottom-4 right-4 md:bottom-6 md:right-6' }: { name: string; first?: boolean; button?: string }) {
     const video = useRef<HTMLVideoElement>(null)
     const [shape, setShape] = useState<Shape | null>(null)
     const [wanted, setWanted] = useState(false)
@@ -54,7 +54,7 @@ export function HeroVideo({ name, first = false }: { name: string; first?: boole
             </div>
             <button
                 type="button" onClick={() => setWanted(!playing)} aria-label={playing ? 'Pause video' : 'Play video'}
-                className="absolute bottom-4 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink/60 text-paper hover:bg-ink md:bottom-6 md:right-6"
+                className={`absolute z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink/60 text-paper hover:bg-ink ${button}`}
             >
                 {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
             </button>

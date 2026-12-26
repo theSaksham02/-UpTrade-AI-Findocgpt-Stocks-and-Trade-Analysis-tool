@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Copy, FileUp, Lock } from 'lucide-react'
+import { ArrowRight, ChevronDown, Copy, FileUp, Lock } from 'lucide-react'
 import { CURRENCIES, money, type Currency } from '@/lib/currency'
 import { analyze, checkNext, type Report } from '@/lib/checkup/analyze'
 import { RATES_CHECKED, RATES_URL } from '@/lib/checkup/fees'
@@ -11,10 +11,10 @@ import { sampleCsv } from '@/lib/checkup/sample'
 import { day, duration, HABIT_TITLE, habitLine, headline, pct, plural, reportText } from '@/lib/checkup/words'
 import { FeeBar, HabitRow } from './checkup-parts'
 import { useConverted, useFileCurrency } from './currency'
+import { BLACK, LINK, PageHero, PILL, Title, TITLE, WIDE, YELLOW } from './page-hero'
 
 const MAX_BYTES = 25 * 1024 * 1024
-const label = 'text-sm text-paper/60'
-const field = 'mt-1.5 w-full rounded-md border border-paper/20 bg-ink px-3 py-2.5 text-[15px] text-paper outline-none focus:border-yellow'
+const field = 'mt-1.5 h-[52px] w-full rounded-xl border border-paper/35 bg-ink px-4 text-base text-paper outline-none focus:border-yellow'
 
 type State =
     | { step: 'start'; error?: string }
@@ -66,19 +66,14 @@ export function Checkup() {
 
     return (
         <div className="min-h-screen bg-ink text-paper">
-            <div className="mx-auto max-w-[1080px] px-5 pb-24 pt-12 md:px-8 md:pt-16">
-                {state.step === 'done' ? (
-                    <div ref={top} tabIndex={-1} className="outline-none">
-                        <ReportView report={state.report} demo={state.demo} names={state.names} onReset={() => setState({ step: 'start' })} />
-                    </div>
-                ) : state.step === 'ask' ? (
-                    <div ref={top} tabIndex={-1} className="outline-none">
-                        <Ask {...state} onReset={() => setState({ step: 'start' })} onDone={(report) => setState({ step: 'done', report, demo: false, names: state.names })} />
-                    </div>
-                ) : (
-                    <Start error={state.step === 'start' ? state.error : undefined} busy={state.step === 'reading'} onFiles={openFiles} onDemo={openDemo} />
-                )}
-            </div>
+            {!moved ? (
+                <Start error={state.step === 'start' ? state.error : undefined} busy={state.step === 'reading'} onFiles={openFiles} onDemo={openDemo} />
+            ) : (
+                <div ref={top} tabIndex={-1} className="mx-auto max-w-[1080px] px-5 pb-24 pt-10 outline-none md:px-8 md:pt-14">
+                    {state.step === 'done' && <ReportView report={state.report} demo={state.demo} names={state.names} onReset={() => setState({ step: 'start' })} />}
+                    {state.step === 'ask' && <Ask {...state} onReset={() => setState({ step: 'start' })} onDone={(report) => setState({ step: 'done', report, demo: false, names: state.names })} />}
+                </div>
+            )}
         </div>
     )
 }
@@ -95,7 +90,7 @@ function Ask({ texts, parsed, names, onDone, onReset }: { texts: string[]; parse
     return (
         <form onSubmit={(e) => { e.preventDefault(); if (ready) finish(Number(cost)) }} className="max-w-xl">
             <p className="text-sm text-paper/70">{names.join(', ')} · {plural(parsed.fills.length, 'order line')} read</p>
-            <h1 className="mt-4 font-display text-4xl leading-[1.05] md:text-6xl">{parsed.currency ? 'One thing the file doesn’t say' : 'Two things the file doesn’t say'}</h1>
+            <h1 className="mt-4 font-display text-[44px] leading-none md:text-[64px]">{parsed.currency ? 'One thing the file doesn’t say' : 'Two things the file doesn’t say'}</h1>
 
             {!parsed.currency && (
                 <fieldset className="mt-10">
@@ -116,73 +111,90 @@ function Ask({ texts, parsed, names, onDone, onReset }: { texts: string[]; parse
             </label>
 
             <div className="mt-8 flex flex-wrap gap-3">
-                <button type="submit" disabled={!ready} className="rounded-full bg-yellow px-6 py-3 font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:bg-paper/25 disabled:text-paper">See my report</button>
-                {currency === 'INR' && <button type="button" onClick={() => finish()} className="rounded-full border border-paper/40 px-6 py-3 font-semibold hover:bg-paper/10">Estimate with Zerodha’s rates</button>}
+                <button type="submit" disabled={!ready} className="rounded-full bg-yellow px-7 py-3.5 font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:bg-paper/25 disabled:text-paper">See my report</button>
+                {currency === 'INR' && <button type="button" onClick={() => finish()} className="rounded-full border border-paper/40 px-7 py-3.5 font-semibold hover:border-paper">Estimate with Zerodha’s rates</button>}
                 <button type="button" onClick={onReset} className="py-3 text-paper/70 underline underline-offset-4 hover:text-paper sm:px-3">Choose another file</button>
             </div>
         </form>
     )
 }
 
+const BROKERS = [
+    { name: 'Interactive Brokers', steps: ['Log in to Client Portal and open Performance & Reports, then Statements.', 'Pick Activity Statement, then a custom date range of up to 365 days.', 'Download it as CSV, in English.'] },
+    { name: 'Zerodha', steps: ['Log in to Console and open Reports, then Tradebook.', 'Pick the segment: Equity, or Futures & Options.', 'Pick your dates, up to 365 days at a time.', 'Download it as CSV.'] },
+    { name: 'Another broker', text: 'Its CSV works if it lists symbol, trade date, buy or sell, quantity and price for each trade, in dollars, dirhams or rupees. You can add several files at once.' },
+]
+
+const WONT = [
+    ['Tell you what to buy or sell', 'It only describes trades you already made.'],
+    ['Call it a bad habit too early', 'A handful of trades isn’t enough to tell, and it says so.'],
+    ['See options your file leaves out', 'It can’t see options that expired unless the file lists them. Interactive Brokers does. Zerodha doesn’t.'],
+]
+
 function Start({ error, busy, onFiles, onDemo }: { error?: string; busy: boolean; onFiles: (f: File[]) => void; onDemo: () => void }) {
     const [over, setOver] = useState(false)
     const id = useId()
     return (
         <>
-            <h1 className="max-w-3xl font-display text-5xl leading-[1.02] md:text-7xl">See what your trading habits <em>cost you.</em></h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-8 text-paper/70">
-                Add the trade file from your broker. You get your fees, your habits and what each one cost, and a plain answer on
-                whether each one is a real pattern or could just be luck.
-            </p>
-
             <div
                 onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-                onDragLeave={() => setOver(false)}
+                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false) }}
                 onDrop={(e) => { e.preventDefault(); setOver(false); onFiles([...e.dataTransfer.files]) }}
-                className={`mt-10 border border-dashed p-8 transition-colors md:p-12 ${over ? 'border-yellow bg-yellow/[0.06]' : 'border-paper/25 bg-panel'}`}
+                className="relative"
             >
-                <div className="flex flex-wrap items-center gap-4">
-                    <input id={id} type="file" multiple accept=".csv,text/csv" disabled={busy} className="peer sr-only" onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
-                    <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-yellow px-5 py-3 text-sm font-semibold text-ink hover:brightness-110 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-paper">
-                        <FileUp className="h-4 w-4" aria-hidden />{busy ? 'Reading your trades…' : 'Choose your trade file'}
-                    </label>
-                    <button type="button" onClick={onDemo} disabled={busy} className="rounded-md border border-paper/25 px-5 py-3 text-sm hover:bg-paper/[0.06]">Try it with made-up trades</button>
-                    <span className="hidden text-sm text-paper/60 md:inline">or drop the CSV here</span>
-                </div>
-                {error && <p role="alert" className="mt-5 text-[15px] text-coral">{error}</p>}
-                <p className="mt-6 flex max-w-xl gap-2.5 text-sm leading-6 text-paper/70">
-                    <Lock className="mt-1 h-4 w-4 shrink-0 text-yellow" aria-hidden />
-                    Your file is read by this page, on your device. It is never uploaded, and closing the page clears it. No account needed.
-                </p>
+                <PageHero video="checkup" title="See what your trading habits cost you">
+                    <p className="mt-6 text-lg leading-8 text-paper/85 md:text-xl">Add the trade file from your broker. You see your fees, what each habit cost, and whether it could just be bad luck.</p>
+                    <div className="mt-8 flex flex-wrap items-center gap-3">
+                        <input id={id} type="file" multiple accept=".csv,text/csv" disabled={busy} className="peer sr-only" onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
+                        <label htmlFor={id} className={`${YELLOW} cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-paper`}>
+                            <FileUp className="-mt-1 mr-2 inline h-5 w-5" aria-hidden />{busy ? 'Reading your trades…' : 'Choose your trade file'}
+                        </label>
+                        <button type="button" onClick={onDemo} disabled={busy} className={`${PILL} border border-paper/40 bg-ink hover:border-paper`}>Try made-up trades</button>
+                    </div>
+                    {error && <p role="alert" className="mt-5 rounded-2xl bg-coral px-5 py-4 text-base font-semibold text-ink">{error}</p>}
+                    <p className="mt-7 flex max-w-lg gap-3 text-[15px] leading-6 text-paper/80">
+                        <Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                        <span className="text-pretty">Your file is read on your device. It is never uploaded, and closing the page clears it. No account needed.<span className="hidden landscape:md:inline"> You can also drop the file anywhere here.</span></span>
+                    </p>
+                </PageHero>
+                {over && <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-[28px] border-4 border-dashed border-yellow bg-ink/85 text-3xl font-semibold">Drop your trade file</div>}
             </div>
 
-            <div className="mt-14 grid gap-12 md:grid-cols-2">
-                <section>
-                    <h2 className="font-display text-3xl">Getting the file</h2>
-                    <h3 className="mt-5 text-[17px] font-semibold">Interactive Brokers</h3>
-                    <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
-                        <li>Log in to Client Portal and open Performance &amp; Reports, then Statements.</li>
-                        <li>Pick Activity Statement, then a custom date range of up to 365 days.</li>
-                        <li>Download it as CSV, in English.</li>
-                    </ol>
-                    <h3 className="mt-8 text-[17px] font-semibold">Zerodha</h3>
-                    <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
-                        <li>Log in to Console and open Reports, then Tradebook.</li>
-                        <li>Pick the segment: Equity, or Futures &amp; Options.</li>
-                        <li>Pick your dates, up to 365 days at a time.</li>
-                        <li>Download it as CSV.</li>
-                    </ol>
-                    <p className="mt-6 text-sm leading-6 text-paper/70">Another broker’s CSV works if it lists symbol, trade date, buy or sell, quantity and price for each trade, in dollars, dirhams or rupees. You can add several files at once.</p>
-                </section>
-                <section>
-                    <h2 className="font-display text-3xl">What it won’t do</h2>
-                    <ul className="mt-5 list-disc space-y-2 pl-5 text-[15px] leading-7 text-paper/75 marker:text-paper/45">
-                        <li>It won’t tell you what to buy or sell. It only describes trades you already made.</li>
-                        <li>It won’t call something a bad habit on a handful of trades.</li>
-                        <li>It can’t see options that expired unless the file lists them. Interactive Brokers does. Zerodha doesn’t.</li>
-                    </ul>
-                </section>
-            </div>
+            <section className="bg-coral py-20 text-ink md:py-28">
+                <div className={`${WIDE} grid gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-20`}>
+                    <div>
+                        <Title a="Getting the file" b="from your broker" />
+                        <p className="mt-6 max-w-md text-lg leading-8">Your broker already keeps a list of every order. Download it as a CSV, then choose it here.</p>
+                        <button type="button" onClick={onDemo} disabled={busy} className={`mt-8 ${BLACK}`}>See an example first</button>
+                    </div>
+                    <div className="self-start rounded-[28px] bg-paper px-6 py-3 md:px-9 md:py-4">
+                        {BROKERS.map((b, i) => (
+                            <details key={b.name} open={i === 0} className="group border-ink/15 [&:not(:last-child)]:border-b">
+                                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-xl font-semibold leading-snug tracking-[-0.01em] md:py-6 md:text-2xl [&::-webkit-details-marker]:hidden">
+                                    {b.name}<ChevronDown aria-hidden className="h-6 w-6 shrink-0 transition-transform group-open:rotate-180" />
+                                </summary>
+                                {b.steps
+                                    ? <ol className="list-decimal space-y-2 pb-6 pl-6 pr-4 text-[17px] leading-7 marker:font-semibold">{b.steps.map((x) => <li key={x} className="pl-1">{x}</li>)}</ol>
+                                    : <p className="pb-6 pr-6 text-[17px] leading-7">{b.text}</p>}
+                            </details>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-20 md:py-28">
+                <div className={WIDE}>
+                    <h2 className={TITLE}>What it won’t do</h2>
+                    <dl className="mt-10 md:mt-14">
+                        {WONT.map(([what, why]) => (
+                            <div key={what} className="grid gap-2 border-t border-paper/20 py-7 md:grid-cols-2 md:gap-12">
+                                <dt className="text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[32px]">{what}</dt>
+                                <dd className="text-lg leading-8 text-paper/80">{why}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </section>
         </>
     )
 }
@@ -199,57 +211,58 @@ function ReportView({ report, demo, names, onReset }: { report: Report; demo: bo
     if (!r.trades) {
         return (
             <>
-                <h1 className="font-display text-5xl leading-[1.05]">No finished trades in this file.</h1>
+                <h1 className="font-display text-[44px] leading-none md:text-[72px]">No finished trades in this file</h1>
                 <p className="mt-5 max-w-xl text-[17px] leading-8 text-paper/70">Every position is still open, or was opened before the file starts. Try a longer date range.</p>
-                <button onClick={onReset} className="mt-8 rounded-full bg-yellow px-5 py-3 text-sm font-semibold text-ink">Choose another file</button>
+                <button onClick={onReset} className={`mt-8 ${YELLOW}`}>Choose another file</button>
             </>
         )
     }
 
     return (
         <>
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/15 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-sm text-paper/70">
-                    {demo ? <strong className="font-semibold text-yellow">Made-up trades, for demonstration</strong> : names.join(', ')}
+                    {demo ? <strong className="font-semibold text-paper">Made-up trades, for demonstration</strong> : names.join(', ')}
                     {' · '}{plural(r.trades, 'finished trade')}, {day(r.from)} to {day(r.to)}
                 </p>
                 <div className="flex gap-2">
-                    <button onClick={copy} className="inline-flex items-center gap-2 rounded-full border border-paper/20 px-4 py-2 text-sm hover:bg-paper/[0.06]"><Copy className="h-3.5 w-3.5" aria-hidden /><span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Couldn’t copy' : 'Copy as text'}</span></button>
-                    <button onClick={onReset} className={`rounded-full px-4 py-2 text-sm ${demo ? 'bg-yellow font-semibold text-ink' : 'border border-paper/20 hover:bg-paper/[0.06]'}`}>{demo ? 'Use my own trades' : 'Start again'}</button>
+                    <button onClick={copy} className="inline-flex items-center gap-2 rounded-full border border-paper/40 px-5 py-2.5 text-[15px] font-semibold hover:border-paper"><Copy className="h-3.5 w-3.5" aria-hidden /><span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Couldn’t copy' : 'Copy as text'}</span></button>
+                    <button onClick={onReset} className={`rounded-full px-5 py-2.5 text-[15px] font-semibold ${demo ? 'bg-yellow text-ink hover:bg-paper' : 'border border-paper/40 hover:border-paper'}`}>{demo ? 'Use my own trades' : 'Start again'}</button>
                 </div>
             </div>
 
-            <h1 className="mt-10 max-w-4xl font-display text-4xl leading-[1.08] md:text-6xl">{headline(r)}</h1>
-            <p className="mt-4 max-w-2xl text-[17px] leading-8 text-paper/70">
+            <h1 className="mt-10 max-w-5xl text-balance font-display text-[40px] leading-[1.04] md:text-[68px]">{headline(r)}</h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-paper/80">
                 {worst
                     ? <>The habit that stands out most is <strong className="font-semibold text-paper">{HABIT_TITLE[worst.id].toLowerCase()}</strong>.</>
                     : 'No habit here stands out clearly from luck. That is a real result, not a missing one.'}
             </p>
 
-            {note && <p role="status" className="mt-4 max-w-2xl border-l-2 border-yellow pl-4 text-[15px] leading-7 text-paper/80">{note}</p>}
+            {note && <p role="status" className="mt-4 max-w-2xl text-[15px] leading-7 text-paper/70">{note}</p>}
 
-            <section className="mt-12" aria-labelledby="money">
-                <h2 id="money" className={label}>Where the money went</h2>
-                <FeeBar report={r} />
-                <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            <section className="mt-12 rounded-[28px] bg-panel p-6 md:p-10" aria-labelledby="money">
+                <h2 id="money" className="font-display text-[28px] leading-tight md:text-4xl">Where the money went</h2>
+                <div className="mt-6">
+                <FeeBar report={r} /></div>
+                <dl className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2">
                     {r.winRateNeeded !== null && (
-                        <div className="border-t border-paper/15 pt-4">
-                            <dt className="text-sm text-paper/60">Trades you win</dt>
-                            <dd className="mt-1 text-[17px] leading-7">{pct(r.winRate)}. You need {pct(r.winRateNeeded)} to break even, because your average win is {money(r.averageWin, r.currency)} and your average loss is {money(r.averageLoss, r.currency)}.</dd>
+                        <div>
+                            <dt className="font-semibold">Trades you win</dt>
+                            <dd className="mt-1 text-[17px] leading-7 text-paper/80">{pct(r.winRate)}. You need {pct(r.winRateNeeded)} to break even, because your average win is {money(r.averageWin, r.currency)} and your average loss is {money(r.averageLoss, r.currency)}.</dd>
                         </div>
                     )}
                     {r.heldWinnersMinutes !== null && r.heldLosersMinutes !== null && (
-                        <div className="border-t border-paper/15 pt-4">
-                            <dt className="text-sm text-paper/60">How long you hold</dt>
-                            <dd className="mt-1 text-[17px] leading-7">Typically {duration(r.heldWinnersMinutes)} for winners and {duration(r.heldLosersMinutes)} for losers.</dd>
+                        <div>
+                            <dt className="font-semibold">How long you hold</dt>
+                            <dd className="mt-1 text-[17px] leading-7 text-paper/80">Typically {duration(r.heldWinnersMinutes)} for winners and {duration(r.heldLosersMinutes)} for losers.</dd>
                         </div>
                     )}
                 </dl>
             </section>
 
             <section className="mt-16" aria-labelledby="habits">
-                <h2 id="habits" className="font-display text-4xl">Your habits</h2>
-                <p className="mt-2 max-w-2xl text-[15px] leading-7 text-paper/65">Each one compares those trades with all your others, after fees. A trade can count under more than one habit, so don’t add the totals together.</p>
+                <h2 id="habits" className={TITLE}>Your habits</h2>
+                <p className="mt-4 max-w-2xl text-[17px] leading-7 text-paper/75">Each one compares those trades with all your others, after fees. A trade can count under more than one habit, so don’t add the totals together.</p>
                 <ul className="mt-6">{r.habits.map((h) => <HabitRow key={h.id} habit={h} limits={r.limits} currency={r.currency} />)}</ul>
             </section>
 
@@ -257,9 +270,9 @@ function ReportView({ report, demo, names, onReset }: { report: Report; demo: bo
             <Notes report={r} />
 
             {!demo && (
-                <p className="mt-12 border-t border-paper/15 pt-6 text-[15px] text-paper/70">
+                <p className="mt-12 text-[15px] text-paper/70">
                     Does something here look wrong?{' '}
-                    <Link href="/contact?topic=bug" className="inline-flex items-center gap-1 text-paper underline underline-offset-4">Tell us what it got wrong <ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
+                    <Link href="/contact?topic=bug" className={`inline-flex items-center gap-1 ${LINK}`}>Tell us what it got wrong <ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
                 </p>
             )}
         </>
@@ -281,9 +294,9 @@ function NextTrade({ report }: { report: Report }) {
     const hits = useMemo(() => checkNext(report, { group, size: Number(size) || 0, tradesToday: Number(today) || 0, minutesSinceLoss: since === '' ? null : Number(since) }), [report, group, size, today, since])
 
     return (
-        <section className="mt-16 border border-paper/15 bg-panel p-6 md:p-8" aria-labelledby="next">
-            <h2 id="next" className="font-display text-4xl">Before your next trade</h2>
-            <p className="mt-2 max-w-2xl text-[15px] leading-7 text-paper/65">Describe the trade you are about to make. We’ll show how trades like it have gone for you before.</p>
+        <section className="mt-16 rounded-[28px] bg-panel p-6 md:p-10" aria-labelledby="next">
+            <h2 id="next" className="font-display text-[32px] leading-tight md:text-5xl">Before your next trade</h2>
+            <p className="mt-3 max-w-2xl text-[17px] leading-7 text-paper/75">Describe the trade you are about to make. We’ll show how trades like it have gone for you before.</p>
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="text-sm text-paper/75">Type
                     <select value={group} onChange={(e) => setGroup(e.target.value)} className={field}>{report.groups.map((g) => <option key={g.key} value={g.key}>{GROUP_LABEL[g.key]}</option>)}</select>
@@ -304,7 +317,7 @@ function NextTrade({ report }: { report: Report }) {
                 {!filled ? <p className="text-paper/60">Fill in any box to check it.</p>
                     : !hits.length ? <p>This doesn’t match any of the habits we checked. That doesn’t make it a good trade.</p>
                         : <ul className="space-y-3">{hits.map((h) => (
-                            <li key={h.id} className="border-l-2 border-yellow pl-4"><strong className="font-semibold">{HABIT_TITLE[h.id]}.</strong> <span className="text-paper/75">{habitLine(h, report.currency)}{h.verdict !== 'clear' && ' This one could be luck, or too few trades to tell.'}</span></li>
+                            <li key={h.id} className="rounded-2xl bg-ink px-5 py-4"><strong className="font-semibold">{HABIT_TITLE[h.id]}.</strong> <span className="text-paper/75">{habitLine(h, report.currency)}{h.verdict !== 'clear' && ' This one could be luck, or too few trades to tell.'}</span></li>
                         ))}</ul>}
             </div>
         </section>
@@ -332,14 +345,14 @@ function Notes({ report: r }: { report: Report }) {
     return (
         <section className="mt-16 grid gap-10 md:grid-cols-2" aria-label="Details">
             <div>
-                <h2 className="font-display text-3xl">What we couldn’t see</h2>
+                <h2 className="font-display text-[28px] leading-tight">What we couldn’t see</h2>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-7 text-paper/70 marker:text-paper/40">
                     {notes.map((n) => <li key={n}>{n}</li>)}
                     <li>Futures or options already open when the file starts may be paired wrongly at first.</li>
                 </ul>
             </div>
             <div>
-                <h2 className="font-display text-3xl">How we work it out</h2>
+                <h2 className="font-display text-[28px] leading-tight">How we work it out</h2>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-7 text-paper/70 marker:text-paper/40">
                     <li>One trade runs from opening a position until nothing is left.</li>
                     {r.feesFrom === 'file' ? <li>Fees are the ones listed in the file.</li> : r.feesFrom === 'you' ? <li>Fees use the amount per order you gave us.</li> : <li>Fees are estimates from <a href={RATES_URL} target="_blank" rel="noopener noreferrer" className="text-paper underline underline-offset-4">Zerodha’s published rates</a>, checked {RATES_CHECKED}. Your contract notes have the exact figures.</li>}

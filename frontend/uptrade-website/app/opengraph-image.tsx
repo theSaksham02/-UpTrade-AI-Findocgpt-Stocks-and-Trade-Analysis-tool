@@ -7,8 +7,8 @@ export const contentType = 'image/png'
 
 
 const WORDMARK = 'UpTrade'
-const TAGLINE = 'See what your trading habits cost you.'
-const SUBLINE = 'Runs in your browser · nothing uploaded · free beta'
+const TAGLINE = 'See what your trading habits cost you'
+const SUBLINE = 'Free in beta. Your file stays in your browser.'
 
 // Figtree to match the site. If Google Fonts can't be reached
 // at build time the image still renders with the default sans.
@@ -33,13 +33,19 @@ export default async function OpengraphImage() {
 
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: CORAL, color: INK, padding: '64px 72px', fontFamily: display }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <svg width="60" height="48" viewBox="0 0 24 19"><path d="M1 16h8.5V9.5h5V3H23" fill="none" stroke={INK} strokeWidth="4.2" /></svg>
-          <div style={{ fontSize: 52, letterSpacing: -1.5 }}>{WORDMARK}</div>
+      <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: CORAL, color: INK, fontFamily: display }}>
+        {/* The logo's line, big: steps up, one bad run down, then up again */}
+        <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: 'absolute', left: 0, top: 0 }}>
+          <path d="M-20 582H610V524H740V462H850V542H930V600H1000V486H1080V396H1220" fill="none" stroke={INK} strokeWidth="26" />
+        </svg>
+        <div style={{ display: 'flex', flexDirection: 'column', padding: '56px 68px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <svg width="54" height="43" viewBox="0 0 24 19"><path d="M1 16h8.5V9.5h5V3H23" fill="none" stroke={INK} strokeWidth="4.2" /></svg>
+            <div style={{ fontSize: 48, letterSpacing: -1.5 }}>{WORDMARK}</div>
+          </div>
+          <div style={{ marginTop: 46, fontSize: 104, lineHeight: 1, letterSpacing: -4, maxWidth: 1090 }}>{TAGLINE}</div>
+          <div style={{ display: 'flex', marginTop: 34, fontSize: 32 }}>{SUBLINE}</div>
         </div>
-        <div style={{ fontSize: 108, lineHeight: 1, letterSpacing: -4, maxWidth: 1000 }}>{TAGLINE}</div>
-        <div style={{ display: 'flex', fontSize: 30 }}>{SUBLINE}</div>
       </div>
     ),
     {

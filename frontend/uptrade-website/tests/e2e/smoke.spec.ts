@@ -192,6 +192,18 @@ test('the full-screen menu opens, closes and reaches the business contact form',
     await expect(page.getByLabel('Topic')).toHaveValue('business')
 })
 
+test('every page has its own video, and the terminal has none', async ({ page }) => {
+    for (const [path, name] of [['/checkup', 'checkup'], ['/markets', 'markets'], ['/pricing', 'pricing'], ['/research', 'research'], ['/docs', 'docs'], ['/about', 'about'], ['/dashboard', 'quiet'], ['/contact', 'quiet'], ['/login', 'quiet'], ['/privacy', 'quiet']]) {
+        const still = page.waitForResponse((r) => r.url().endsWith(`/video/${name}-wide.webp`))
+        await page.goto(path)
+        expect((await still).ok()).toBe(true)
+        await expect.poll(() => page.locator('video').first().evaluate((v: HTMLVideoElement) => v.src)).toContain(`/video/${name}-wide.mp4`)
+    }
+    await page.goto('/app')
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await expect(page.locator('video')).toHaveCount(0)
+})
+
 test('sign-up page renders the form', async ({ page }) => {
     await page.goto('/signup')
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
