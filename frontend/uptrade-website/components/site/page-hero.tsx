@@ -7,6 +7,8 @@ export const BLACK = `${PILL} bg-ink text-paper hover:bg-paper hover:text-ink`
 export const GHOST = `${PILL} border border-paper/40 text-paper hover:border-paper hover:bg-paper/10`
 export const WIDE = 'mx-auto w-full max-w-[1280px] px-5 md:px-8'
 export const TITLE = 'font-display text-[40px] leading-[1.04] md:text-[56px]'
+/** The homepage's section titles: as heavy as the logo */
+export const BIG = 'text-[clamp(50px,8vw,124px)] font-extrabold leading-[0.92] tracking-[-0.05em]'
 export const LINK = 'text-paper underline underline-offset-4 hover:text-yellow'
 
 /** Two-line title: the first line in the section's colour */

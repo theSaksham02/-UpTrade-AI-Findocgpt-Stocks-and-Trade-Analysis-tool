@@ -21,13 +21,26 @@ test('home leads with the check-up and has no errors', async ({ page }) => {
     const errors = trackErrors(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('costing you money')
-    await expect(page.getByText('Example report from made-up trades')).toBeVisible()
-    await expect(page.getByText('You made $')).toBeVisible()
+    await expect(page.getByText('Example with made-up trades', { exact: true })).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'We show where our model loses' })).toContainText('Just holding it returned')
     await expect(page.getByRole('main')).not.toContainText('₹')
     await page.getByRole('main').getByRole('link', { name: 'Check my trades' }).first().click()
     await expect(page).toHaveURL(/\/checkup$/)
     expect(errors).toEqual([])
+})
+
+test('home: the trades story moves on as you scroll, and the header stays on screen', async ({ page }) => {
+    await page.goto('/')
+    const story = page.getByRole('region', { name: 'What one habit cost' })
+    const example = story.getByRole('link', { name: 'See the full example' })
+    await expect(story.getByRole('listitem').nth(1)).toContainText(/rushed.*−.*\$[\d,]+\.$/)
+    await expect(example).toBeHidden()
+    await story.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().bottom + window.scrollY - window.innerHeight))
+    await expect(example).toBeVisible()
+    await expect(page.getByRole('banner')).toBeInViewport()
+    await example.click()
+    await expect(page).toHaveURL(/\/checkup/)
+    await expect(page.getByRole('main')).toContainText('$4,277')
 })
 
 const HEAD = 'symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time'
@@ -78,7 +91,7 @@ test('check-up shows an Interactive Brokers file in the currency you pick, and r
 
     await page.goto('/')
     await expect(picker).toHaveValue('AED')
-    await expect(page.getByText('You made AED')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'What one habit cost' }).getByRole('listitem').first()).toContainText('you kept AED')
     expect(errors).toEqual([])
 })
 
@@ -140,6 +153,72 @@ test('terminal draws a chart and opens symbol search', async ({ page }) => {
     await page.keyboard.press('Enter')
     await expect(page).toHaveTitle(/TSLA/)
     expect(errors).toEqual([])
+})
+
+test('terminal: the big price follows the chart, the arrow keys and the panels', async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.goto('/app')
+    const slab = page.getByRole('region', { name: 'AAPL price' })
+    await expect(slab).toContainText('today', { ignoreCase: true })
+    const live = await slab.locator('.sr-only').first().innerText()
+    // The logo's "up" only sits down while the stock is down
+    const falling = (await slab.innerText()).includes('▼')
+    await expect(page.locator('.ut-logo-up[data-low]')).toHaveCount(falling ? 1 : 0)
+
+    const chart = (await page.locator('main canvas').first().boundingBox())!
+    await expect(async () => {
+        await page.mouse.move(chart.x + 160 + Math.random() * 40, chart.y + 160)
+        expect(await slab.locator('.sr-only').first().innerText()).not.toBe(live)
+    }).toPass()
+    await page.mouse.move(5, 5)
+    await expect(slab.locator('.sr-only').first()).toHaveText(live)
+
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('region', { name: 'MSFT price' })).toBeVisible()
+    await page.getByRole('tab', { name: 'News' }).click()
+    await expect(page.getByText('MSFT faces probe')).toBeVisible()
+    await page.getByRole('tab', { name: 'Backtest' }).click()
+    await expect(page.getByText('Would it have worked?')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Remove TSLA' }).click()
+    await expect(page.getByRole('button', { name: 'Remove TSLA' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Focus' }).click()
+    await expect(page.getByRole('tab', { name: 'News' }).filter({ visible: true })).toHaveCount(0)
+    expect(errors).toEqual([])
+})
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+    test('terminal: swipe for the next stock, draw with a finger, and move between the tabs', async ({ page }) => {
+        const errors = trackErrors(page)
+        await page.goto('/app')
+        const slab = (await page.getByRole('region', { name: 'AAPL price' }).boundingBox())!
+        const cdp = await page.context().newCDPSession(page)
+        const y = slab.y + slab.height / 2
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y }] })
+        for (const x of [260, 200, 140, 90]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await expect(page.getByRole('region', { name: 'MSFT price' })).toBeVisible()
+
+        await page.getByRole('button', { name: 'Tools' }).click()
+        await page.getByRole('dialog', { name: 'Chart tools' }).getByRole('button', { name: 'Trend line' }).click()
+        const chart = (await page.locator('main canvas').first().boundingBox())!
+        await page.touchscreen.tap(chart.x + 60, chart.y + 120)
+        await expect(page.getByText('Now pick the second point')).toBeVisible()
+        await page.touchscreen.tap(chart.x + 180, chart.y + 90)
+        await expect(page.getByText('Now pick the second point')).toHaveCount(0)
+
+        await page.getByRole('tab', { name: 'Score' }).tap()
+        await expect(page.getByText('UpTrade score')).toBeVisible()
+        await page.getByRole('tab', { name: 'List' }).tap()
+        await page.getByRole('button', { name: /^TSLA/ }).tap()
+        await expect(page.getByRole('region', { name: 'TSLA price' })).toBeVisible()
+        await expect(page.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+        expect(errors).toEqual([])
+    })
 })
 
 test('dashboard lists the watchlist with scores', async ({ page }) => {

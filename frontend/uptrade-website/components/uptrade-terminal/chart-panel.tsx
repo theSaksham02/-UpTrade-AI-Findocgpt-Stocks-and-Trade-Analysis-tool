@@ -2,28 +2,34 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-    AreaSeries, BarSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode,
-    createChart, createSeriesMarkers, createTextWatermark,
+    AreaSeries, BarSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, LastPriceAnimationMode, PriceScaleMode, TrackingModeExitMode,
+    createChart, createSeriesMarkers,
     type IChartApi, type IPriceLine, type ISeriesApi, type SeriesType, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
 import type { BarsResponse, Candle, Interval } from '@/lib/market/types'
 import { bollinger, ema, macd, rsi, sma, type Analysis, type Series } from '@/lib/model/uptrade'
-import { C, displaySymbol, fmtPct, fmtPrice, useApi } from './hooks'
+import { C, displaySymbol, fmtPct, fmtPrice, tone, useApi } from './hooks'
+import type { ScrubRef } from './price-slab'
 
 export type ChartType = 'candles' | 'hollow' | 'heikin' | 'bars' | 'line' | 'area'
 export type IndicatorKey = 'vol' | 'sma20' | 'sma50' | 'sma200' | 'ema20' | 'bb' | 'rsi' | 'macd'
 export type Tool = 'cursor' | 'trend' | 'hline'
 
+const PALE = '#ffee9c'
+const GREY = '#8c8c8c'
+
 export const INDICATOR_META: Record<IndicatorKey, { label: string; color: string; pane?: boolean }> = {
-    vol: { label: 'Volume', color: C.muted },
-    sma20: { label: 'SMA 20', color: C.blue },
+    vol: { label: 'Volume', color: GREY },
+    sma20: { label: 'SMA 20', color: PALE },
     sma50: { label: 'SMA 50', color: C.accent },
-    sma200: { label: 'SMA 200', color: C.neutral },
-    ema20: { label: 'EMA 20', color: '#26c6da' },
-    bb: { label: 'Bollinger Bands (20, 2)', color: '#c792ea' },
-    rsi: { label: 'RSI 14', color: '#c792ea', pane: true },
-    macd: { label: 'MACD 12 26 9', color: C.accent, pane: true },
+    sma200: { label: 'SMA 200', color: '#d0d0d0' },
+    ema20: { label: 'EMA 20', color: PALE },
+    bb: { label: 'Bollinger Bands', color: GREY },
+    rsi: { label: 'RSI 14', color: C.accent, pane: true },
+    macd: { label: 'MACD', color: C.accent, pane: true },
 }
+
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface Props {
     symbol: string
@@ -37,9 +43,14 @@ interface Props {
     clearToken: number
     active: boolean
     compact?: boolean
+    /** With several charts on screen, each says which stock it is */
+    titled?: boolean
+    className?: string
     onActivate: () => void
     onToolDone: () => void
     onQuote?: (q: BarsResponse['quote']) => void
+    /** Only the active chart has one: it tells the big price which bar is under the finger or mouse */
+    scrubRef?: ScrubRef
 }
 
 type Drawing = { kind: 'hline'; price: number } | { kind: 'trend'; a: { t: number; p: number }; b: { t: number; p: number } }
@@ -68,13 +79,11 @@ export default function ChartPanel(props: Props) {
     const drawnRef = useRef<{ lines: IPriceLine[]; series: ISeriesApi<SeriesType>[] }>({ lines: [], series: [] })
     const pendingRef = useRef<{ t: number; p: number } | null>(null)
     const viewKeyRef = useRef('')
-    const watermarkRef = useRef<{ detach: () => void } | null>(null)
     const toolRef = useRef(tool)
     toolRef.current = tool
     const cbRef = useRef(props)
     cbRef.current = props
 
-    const [hover, setHover] = useState<Candle | null>(null)
     const [pending, setPending] = useState(false)
 
     const refresh = interval === '5m' || interval === '15m' ? 30000 : interval === '1h' ? 60000 : 120000
@@ -88,6 +97,10 @@ export default function ChartPanel(props: Props) {
         if (quote) cbRef.current.onQuote?.(quote)
     }, [quote])
 
+    // Every bar with the one before it, by time, for the crosshair
+    const barsRef = useRef<Map<number, { bar: Candle; prev?: Candle }>>(new Map())
+    useEffect(() => { barsRef.current = new Map(candles?.map((bar, i) => [bar.time, { bar, prev: candles[i - 1] }])) }, [candles])
+
     const shown = useMemo(() => (candles && chartType === 'heikin' ? heikinAshi(candles) : candles), [candles, chartType])
 
     // ---- create chart once ----
@@ -98,20 +111,22 @@ export default function ChartPanel(props: Props) {
         const chart = createChart(el, {
             autoSize: true,
             layout: {
-                background: { type: ColorType.Solid, color: C.bg },
-                textColor: C.text,
-                fontSize: 11,
+                background: { type: ColorType.Solid, color: C.panel },
+                textColor: C.muted,
+                fontSize: 12,
                 fontFamily: getComputedStyle(document.body).getPropertyValue('--font-body').trim() || 'ui-monospace, monospace',
-                panes: { separatorColor: C.border, separatorHoverColor: 'rgba(255,214,10,0.3)', enableResize: true },
+                panes: { separatorColor: C.line, separatorHoverColor: 'rgba(255,214,10,0.3)', enableResize: true },
             },
-            grid: { vertLines: { color: 'rgba(36,37,42,0.6)' }, horzLines: { color: 'rgba(36,37,42,0.6)' } },
+            grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(255,255,255,0.06)' } },
             crosshair: {
                 mode: CrosshairMode.Normal,
-                vertLine: { color: '#8b8a84', width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.border2 },
-                horzLine: { color: '#8b8a84', width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.border2 },
+                vertLine: { color: C.text, width: 1, style: LineStyle.Solid, labelBackgroundColor: C.text },
+                horzLine: { color: C.text, width: 1, style: LineStyle.Solid, labelBackgroundColor: C.text },
             },
-            rightPriceScale: { borderColor: C.border },
-            timeScale: { borderColor: C.border, timeVisible: intraday, secondsVisible: false, rightOffset: 8 },
+            // Hold a finger on the chart and slide to read it; lift and the live price comes back
+            trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
+            rightPriceScale: { borderVisible: false },
+            timeScale: { borderVisible: false, timeVisible: intraday, secondsVisible: false, rightOffset: 8 },
             localization: {
                 timeFormatter: (t: Time) => {
                     const d = new Date((t as number) * 1000)
@@ -124,17 +139,13 @@ export default function ChartPanel(props: Props) {
         chartRef.current = chart
 
         chart.subscribeCrosshairMove((param) => {
-            const main = mainRef.current
-            if (!main || !param.time) return setHover(null)
-            const d = param.seriesData.get(main) as any
-            if (d && d.open != null) setHover({ time: param.time as number, open: d.open, high: d.high, low: d.low, close: d.close, volume: 0 })
-            else if (d && d.value != null) setHover({ time: param.time as number, open: d.value, high: d.value, low: d.value, close: d.value, volume: 0 })
+            const main = mainRef.current, tell = cbRef.current.scrubRef?.current
+            if (!tell) return
+            const bar = main && param.time ? barsRef.current.get(param.time as number) : undefined
+            tell(bar ?? null)
         })
 
         return () => {
-            // detach plugins before disposing, or they schedule a paint on a dead chart
-            try { watermarkRef.current?.detach() } catch { }
-            watermarkRef.current = null
             chart.remove()
             chartRef.current = null
             mainRef.current = null
@@ -151,8 +162,10 @@ export default function ChartPanel(props: Props) {
         }
     }, [tool])
 
-    // Drawing clicks are handled on the DOM so they work regardless of the chart's drag detection
-    function handleDrawClick(e: React.MouseEvent<HTMLDivElement>) {
+    // Drawing is handled on the DOM, and by pointer rather than click: the chart swallows the click a finger makes
+    const downRef = useRef({ x: 0, y: 0 })
+    function handleDraw(e: React.PointerEvent<HTMLDivElement>) {
+        if (Math.hypot(e.clientX - downRef.current.x, e.clientY - downRef.current.y) > 8) return
         const chart = chartRef.current, main = mainRef.current, el = containerRef.current
         const t = toolRef.current
         if (!chart || !main || !el || t === 'cursor') return
@@ -230,16 +243,21 @@ export default function ChartPanel(props: Props) {
         while (chart.panes().length > 1) chart.removePane(chart.panes().length - 1)
 
         const last = candles[candles.length - 1].close
+        const width = containerRef.current?.clientWidth ?? 800
+        const narrow = width < 520
         const precision = last < 1 ? 4 : 2
         const priceFormat = { type: 'price' as const, precision, minMove: 1 / 10 ** precision }
         const data = shown.map((c) => ({ time: ts(c.time), open: c.open, high: c.high, low: c.low, close: c.close }))
 
         let main: ISeriesApi<SeriesType>
+        // Lines take the day's colour, the same as the big price
+        const day = tone(quote?.change ?? 0)
+        const lastPriceAnimation = calm() ? LastPriceAnimationMode.Disabled : LastPriceAnimationMode.Continuous
         if (chartType === 'line') {
-            main = chart.addSeries(LineSeries, { color: C.accent, lineWidth: 2, priceFormat })
+            main = chart.addSeries(LineSeries, { color: day, lineWidth: 3, lastPriceAnimation, priceFormat })
             main.setData(data.map((d) => ({ time: d.time, value: d.close })))
         } else if (chartType === 'area') {
-            main = chart.addSeries(AreaSeries, { lineColor: C.accent, topColor: 'rgba(255,214,10,0.28)', bottomColor: 'rgba(255,214,10,0.02)', lineWidth: 2, priceFormat })
+            main = chart.addSeries(AreaSeries, { lineColor: day, topColor: `${day}59`, bottomColor: `${day}00`, lineWidth: 3, lastPriceAnimation, priceFormat })
             main.setData(data.map((d) => ({ time: d.time, value: d.close })))
         } else if (chartType === 'bars') {
             main = chart.addSeries(BarSeries, { upColor: C.up, downColor: C.down, priceFormat })
@@ -252,6 +270,8 @@ export default function ChartPanel(props: Props) {
             })
             main.setData(data)
         }
+        // The library writes white on our green and coral, which is hard to read; a hair lighter and it picks black
+        main.applyOptions({ priceLineColor: day === C.up ? '#22ce75' : '#ff8d7b' })
         mainRef.current = main
         const add = <T extends SeriesType>(s: ISeriesApi<T>) => (extraRef.current.push(s as any), s)
         const closes = candles.map((c) => c.close)
@@ -260,18 +280,18 @@ export default function ChartPanel(props: Props) {
         if (has('vol') && candles.some((c) => c.volume > 0)) {
             const v = add(chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false }))
             v.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
-            v.setData(candles.map((c) => ({ time: ts(c.time), value: c.volume, color: c.close >= c.open ? 'rgba(63,185,127,0.35)' : 'rgba(229,83,75,0.35)' })))
+            v.setData(candles.map((c) => ({ time: ts(c.time), value: c.volume, color: `${tone(c.close - c.open)}55` })))
         }
         const overlay = (vals: Series, color: string, width: 1 | 2 = 1, style = LineStyle.Solid) =>
             add(chart.addSeries(LineSeries, { color, lineWidth: width, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })).setData(line(vals, candles))
         if (has('sma20')) overlay(sma(closes, 20), INDICATOR_META.sma20.color)
-        if (has('sma50')) overlay(sma(closes, 50), INDICATOR_META.sma50.color)
+        if (has('sma50')) overlay(sma(closes, 50), INDICATOR_META.sma50.color, 2)
         if (has('sma200')) overlay(sma(closes, 200), INDICATOR_META.sma200.color)
-        if (has('ema20')) overlay(ema(closes, 20), INDICATOR_META.ema20.color)
+        if (has('ema20')) overlay(ema(closes, 20), INDICATOR_META.ema20.color, 1, LineStyle.Dashed)
         if (has('bb')) {
             const b = bollinger(closes)
             overlay(b.upper, INDICATOR_META.bb.color)
-            overlay(b.mid, 'rgba(199,146,234,0.6)', 1, LineStyle.Dotted)
+            overlay(b.mid, INDICATOR_META.bb.color, 1, LineStyle.Dotted)
             overlay(b.lower, INDICATOR_META.bb.color)
         }
 
@@ -286,10 +306,10 @@ export default function ChartPanel(props: Props) {
         if (has('macd')) {
             const m = macd(closes)
             add(chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane)).setData(
-                m.hist.flatMap((v, i) => (v == null ? [] : [{ time: ts(candles[i].time), value: v, color: v >= 0 ? 'rgba(63,185,127,0.6)' : 'rgba(229,83,75,0.6)' }])),
+                m.hist.flatMap((v, i) => (v == null ? [] : [{ time: ts(candles[i].time), value: v, color: `${tone(v)}aa` }])),
             )
             add(chart.addSeries(LineSeries, { color: C.accent, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.line, candles))
-            add(chart.addSeries(LineSeries, { color: C.neutral, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.signal, candles))
+            add(chart.addSeries(LineSeries, { color: C.text, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, pane)).setData(line(m.signal, candles))
             pane++
         }
         const panes = chart.panes()
@@ -298,16 +318,16 @@ export default function ChartPanel(props: Props) {
         if (forecast?.length) {
             const anchor = { time: ts(candles[candles.length - 1].time), value: last }
             const fl = (key: 'value' | 'lower' | 'upper') => [anchor, ...forecast.map((f) => ({ time: ts(f.time), value: f[key] }))]
-            add(chart.addSeries(LineSeries, { color: C.purple, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false, title: 'Forecast', priceFormat })).setData(fl('value'))
-            add(chart.addSeries(LineSeries, { color: 'rgba(199,146,234,0.45)', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })).setData(fl('upper'))
-            add(chart.addSeries(LineSeries, { color: 'rgba(199,146,234,0.45)', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })).setData(fl('lower'))
+            add(chart.addSeries(LineSeries, { color: C.text, lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: !narrow, title: narrow ? '' : 'Forecast', priceFormat })).setData(fl('value'))
+            add(chart.addSeries(LineSeries, { color: 'rgba(255,255,255,0.6)', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })).setData(fl('upper'))
+            add(chart.addSeries(LineSeries, { color: 'rgba(255,255,255,0.6)', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })).setData(fl('lower'))
         }
 
         if (anomalies?.length) {
             const times = new Set(candles.map((c) => c.time))
             createSeriesMarkers(main, anomalies.filter((a) => times.has(a.time)).map((a) => (
                 a.kind === 'volume'
-                    ? { time: ts(a.time), position: 'belowBar' as const, shape: 'circle' as const, color: C.neutral, size: 0.6 }
+                    ? { time: ts(a.time), position: 'belowBar' as const, shape: 'circle' as const, color: C.muted, size: 0.6 }
                     : { time: ts(a.time), position: a.value > 0 ? 'belowBar' as const : 'aboveBar' as const, shape: a.value > 0 ? 'arrowUp' as const : 'arrowDown' as const, color: a.value > 0 ? C.up : C.down }
             )))
         }
@@ -317,90 +337,63 @@ export default function ChartPanel(props: Props) {
 
         if (keepRange) chart.timeScale().setVisibleLogicalRange(keepRange)
         else {
-            const n = candles.length
-            chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (compact ? 120 : 180)), to: n + (forecast?.length ? 34 : 6) })
+            // About five pixels a bar, so a phone shows weeks you can read rather than a year you can't.
+            // The forecast arrives after the prices, so leave its room now.
+            const n = candles.length, bars = Math.min(180, Math.round(width / 5))
+            chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - bars), to: n + (showForecast && interval === '1D' ? Math.min(34, bars / 5) : 5) })
         }
+        if (viewKeyRef.current !== viewKey && !calm()) {
+            // A new chart draws itself from left to right
+            containerRef.current?.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'cubic-bezier(.65,0,.2,1)' })
+        }
+        if (viewKeyRef.current !== viewKey) chart.clearCrosshairPosition()
         viewKeyRef.current = viewKey
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [shown, chartType, indicatorKey, forecast, anomalies, logScale, compact])
 
-    // Watermark
-    useEffect(() => {
-        const chart = chartRef.current
-        if (!chart) return
-        try { watermarkRef.current?.detach() } catch { }
-        const wm = createTextWatermark(chart.panes()[0], {
-            horzAlign: 'center', vertAlign: 'center',
-            lines: [{ text: `${displaySymbol(symbol)}, ${interval}`, color: 'rgba(120,123,134,0.10)', fontSize: compact ? 28 : 52, fontStyle: '600' }],
-        })
-        watermarkRef.current = wm
-    }, [symbol, interval, compact, shown])
-
-    const bar = hover ?? candles?.[candles.length - 1]
-    const prev = candles && bar ? candles[Math.max(0, candles.findIndex((c) => c.time === bar.time) - 1)] : undefined
-    const chg = bar && prev ? bar.close - prev.close : 0
-    const up = chg >= 0
+    const lines = compact ? [] : indicators.filter((k) => !INDICATOR_META[k].pane && k !== 'vol')
+    const notes = compact ? [] : [
+        indicators.includes('vol') && candles?.length && !candles.some((c) => c.volume > 0) && 'No volume data for this one',
+        (showForecast || showAnomalies) && interval !== '1D' && 'The forecast and odd days show on 1D',
+    ].filter(Boolean)
 
     return (
         <div
-            className={`relative h-full w-full min-h-0 ${tool !== 'cursor' ? 'cursor-crosshair' : ''}`}
-            style={{ outline: active ? `1px solid ${C.accent}` : 'none', outlineOffset: -1 }}
+            className={`relative h-full min-h-0 w-full overflow-hidden rounded-[26px] bg-panel ${tool !== 'cursor' ? 'cursor-crosshair' : ''} ${props.className ?? ''}`}
             onMouseDown={props.onActivate}
-            onClick={handleDrawClick}
+            onPointerDown={(e) => { downRef.current = { x: e.clientX, y: e.clientY } }}
+            onPointerUp={handleDraw}
         >
-            <div ref={containerRef} className="absolute inset-0" />
+            <div ref={containerRef} className={`absolute inset-x-1 bottom-1 transition-opacity duration-300 ${props.titled ? 'top-12' : 'top-9'} ${candles ? '' : 'opacity-20'}`} />
+            {active && <div aria-hidden className="pointer-events-none absolute inset-0 z-10 rounded-[26px]" style={{ boxShadow: `inset 0 0 0 3px ${C.accent}` }} />}
 
-            {/* Legend */}
-            <div className="pointer-events-none absolute left-2 top-1.5 z-10 space-y-0.5 text-[11px] leading-4" style={{ color: C.text }}>
-                <div className="flex flex-wrap items-center gap-x-2">
-                    <span className="font-semibold text-[13px]">{quote?.name ? `${quote.name}` : displaySymbol(symbol)}</span>
-                    <span style={{ color: C.muted }}>· {interval} · {quote?.exchange || '…'}{quote && !symbol.startsWith('^') && ` · ${quote.currency}`}</span>
-                    {bar && !compact && (
-                        <span className="font-mono" style={{ color: up ? C.up : C.down }}>
-                            <span style={{ color: C.muted }}>O</span>{fmtPrice(bar.open)} <span style={{ color: C.muted }}>H</span>{fmtPrice(bar.high)}{' '}
-                            <span style={{ color: C.muted }}>L</span>{fmtPrice(bar.low)} <span style={{ color: C.muted }}>C</span>{fmtPrice(bar.close)}{' '}
-                            {chg >= 0 ? '+' : ''}{fmtPrice(chg)} ({fmtPct(prev ? chg / prev.close : 0)})
-                        </span>
-                    )}
-                </div>
-                {compact && bar && (
-                    <div className="font-mono" style={{ color: up ? C.up : C.down }}>{fmtPrice(bar.close)} {fmtPct(prev ? chg / prev.close : 0)}</div>
+            <div className="pointer-events-none absolute inset-x-4 top-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] font-semibold leading-5 lg:inset-x-5">
+                {props.titled && (
+                    <span className="mr-1 flex items-baseline gap-2 text-[17px] font-extrabold tracking-[-0.02em]">
+                        {displaySymbol(symbol)}
+                        {quote && <span className="text-[15px] font-bold tabular-nums" style={{ color: tone(quote.change) }}>{fmtPrice(quote.price)} {fmtPct(quote.changePercent, 2, true)}</span>}
+                    </span>
                 )}
-                {!compact && indicators.filter((k) => !INDICATOR_META[k].pane && k !== 'vol').map((k) => (
-                    <div key={k} className="flex items-center gap-1.5">
-                        <span className="inline-block h-0.5 w-3" style={{ background: INDICATOR_META[k].color }} />
-                        <span style={{ color: C.muted }}>{INDICATOR_META[k].label}</span>
-                    </div>
-                ))}
-                {!compact && forecast?.length ? (
-                    <div className="flex items-center gap-1.5">
-                        <span className="inline-block h-0.5 w-3 border-t-2 border-dashed" style={{ borderColor: C.purple }} />
-                        <span style={{ color: C.muted }}>UpTrade ARIMA(5,1,0) · {forecast.length}d · 95% band</span>
-                    </div>
-                ) : null}
-                {!compact && indicators.includes('vol') && candles?.length && !candles.some((c) => c.volume > 0) ? (
-                    <div style={{ color: C.muted }}>No volume data for this symbol</div>
-                ) : null}
-                {!compact && (showForecast || showAnomalies) && interval !== '1D' && (
-                    <div style={{ color: C.muted }}>Forecast &amp; anomalies are computed on the 1D interval</div>
-                )}
+                {lines.map((k) => <Key key={k} color={INDICATOR_META[k].color}>{INDICATOR_META[k].label}</Key>)}
+                {!compact && forecast?.length ? <Key color={C.text} dashed>Forecast, next {forecast.length} days</Key> : null}
+                {notes.map((n) => <span key={String(n)} className="text-paper/65">{n}</span>)}
             </div>
 
-            {pending && (
-                <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded px-2 py-1 text-[11px]" style={{ background: C.accent, color: '#0a0b0d' }}>
-                    Click the second point
-                </div>
-            )}
+            {pending && <div className="ut-pop pointer-events-none absolute left-1/2 top-12 z-10 -translate-x-1/2 rounded-full bg-yellow px-4 py-2 text-[15px] font-bold text-ink">Now pick the second point</div>}
 
-            {bars.loading && !candles && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center text-xs" style={{ color: C.muted }}>Loading {displaySymbol(symbol)}…</div>
-            )}
+            {bars.loading && !candles && <div className="absolute inset-0 z-10 flex items-center justify-center text-[17px] font-bold">Loading {displaySymbol(symbol)}</div>}
             {bars.error && !candles && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 text-xs" style={{ color: C.muted }}>
-                    <span style={{ color: C.down }}>Couldn’t load {displaySymbol(symbol)}</span>
-                    <span>{bars.error}</span>
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 px-6 text-center">
+                    <span className="text-[19px] font-bold">{displaySymbol(symbol)} didn’t load</span>
+                    <span className="text-[15px] text-paper/75">{bars.error}</span>
                 </div>
             )}
         </div>
     )
 }
+
+const Key = ({ color, dashed, children }: { color: string; dashed?: boolean; children: React.ReactNode }) => (
+    <span className="flex items-center gap-1.5 text-paper/80">
+        <span aria-hidden className="w-4" style={{ borderTop: `3px ${dashed ? 'dashed' : 'solid'} ${color}` }} />{children}
+    </span>
+)

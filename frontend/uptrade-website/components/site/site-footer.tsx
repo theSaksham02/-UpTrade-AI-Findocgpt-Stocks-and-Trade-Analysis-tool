@@ -40,8 +40,8 @@ export function SiteFooter() {
             <div className="mx-auto max-w-[1440px] px-4 pb-10 pt-16 md:px-8 md:pt-24">
                 <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
                     <div>
-                        <Link href="/" aria-label="UpTrade home"><Logo /></Link>
-                        <p className="mt-5 max-w-xs text-balance text-xl font-semibold leading-snug tracking-[-0.01em]">See what your trading habits cost you.</p>
+                        <Link href="/" aria-label="UpTrade home" className="inline-block"><Logo className="h-[52px] md:h-[72px]" dot="fill-paper" /></Link>
+                        <p className="mt-7 max-w-xs text-balance text-xl font-semibold leading-snug tracking-[-0.01em]">See what your trading habits cost you.</p>
                     </div>
                     <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
                         {COLUMNS.map((c) => (

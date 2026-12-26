@@ -1,98 +1,116 @@
 'use client'
 
-import { Plus, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Quote } from '@/lib/market/types'
 import { price } from '@/lib/currency'
-import { C, displaySymbol, fmtCompact, fmtPct, fmtPrice } from './hooks'
+import { C, displaySymbol, fmtPct, tone } from './hooks'
+import { Flash, Segmented } from './ui'
 
-export function Watchlist({ symbols, quotes, selected, onSelect, onRemove, onAdd }: {
+const ROW = 64
+
+type Spark = { time: number; value: number }[]
+
+/** Three months of daily closes for each symbol, refreshed every ten minutes */
+export function useSparks(symbols: string[]) {
+    const [sparks, setSparks] = useState<Record<string, Spark>>({})
+    const key = symbols.join(',')
+    useEffect(() => {
+        let gone = false
+        const load = () => {
+            const all = key.split(',').filter(Boolean)
+            // The route takes 12 at a time
+            for (let i = 0; i < all.length; i += 12) {
+                fetch(`/api/market/overview?symbols=${encodeURIComponent(all.slice(i, i + 12).join(','))}`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((d: { items: { symbol: string; spark: Spark }[] } | null) => {
+                        if (!gone && d) setSparks((s) => ({ ...s, ...Object.fromEntries(d.items.map((x) => [x.symbol, x.spark])) }))
+                    })
+                    .catch(() => { })
+            }
+        }
+        load()
+        const id = setInterval(() => document.visibilityState === 'visible' && load(), 600_000)
+        return () => { gone = true; clearInterval(id) }
+    }, [key])
+    return sparks
+}
+
+/** Coloured by its own three months, so a stock that is up today can still show a falling line */
+function Line({ data, ink }: { data?: Spark; ink: boolean }) {
+    if (!data || data.length < 2) return <span className="w-14 shrink-0" />
+    const v = data.map((d) => d.value), lo = Math.min(...v), hi = Math.max(...v)
+    const pts = v.map((x, i) => `${((i / (v.length - 1)) * 56).toFixed(1)},${(26 - ((x - lo) / (hi - lo || 1)) * 24).toFixed(1)}`).join(' ')
+    const color = ink ? C.bg : tone(v[v.length - 1] - v[0])
+    return <svg viewBox="0 0 56 28" className="h-7 w-14 shrink-0" aria-hidden><polyline className="ut-draw" pathLength={1} points={pts} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" /></svg>
+}
+
+export function Watchlist({ symbols, quotes, sparks, selected, onSelect, onRemove, onAdd }: {
     symbols: string[]
     quotes: Record<string, Quote>
+    sparks: Record<string, Spark>
     selected: string
     onSelect: (s: string) => void
     onRemove: (s: string) => void
     onAdd: () => void
 }) {
+    const [sort, setSort] = useState<'mine' | 'moves'>('mine')
+    const [editing, setEditing] = useState(false)
+    const order = useMemo(() => {
+        const size = (s: string) => Math.abs(quotes[s.toUpperCase()]?.changePercent ?? 0)
+        return sort === 'mine' ? symbols : [...symbols].sort((a, b) => size(b) - size(a))
+    }, [symbols, quotes, sort])
+    const at = order.indexOf(selected)
+    // Keep the chosen stock in sight when it changes or the list is sorted again
+    const box = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const el = box.current
+        if (!el || at < 0) return
+        const top = at * ROW
+        if (top < el.scrollTop) el.scrollTo({ top })
+        else if (top + ROW > el.scrollTop + el.clientHeight) el.scrollTo({ top: top + ROW * 1.5 - el.clientHeight })
+    }, [at])
+    const small = 'h-9 rounded-full bg-[#242424] px-3.5 text-[14px] font-semibold transition hover:bg-[#333] active:scale-95'
     return (
-        <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex h-9 shrink-0 items-center justify-between px-3" style={{ borderBottom: `1px solid ${C.border}` }}>
-                <span className="text-[13px] font-semibold" style={{ color: C.text }}>Watchlist</span>
-                <button onClick={onAdd} className="rounded p-1 hover:bg-paper/15" aria-label="Add symbol" title="Add symbol" style={{ color: C.muted }}>
-                    <Plus size={16} />
-                </button>
-            </div>
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-3 py-1 text-[11px]" style={{ color: C.muted }}>
-                <span>Symbol</span><span className="text-right">Last</span><span className="w-16 text-right">Chg%</span>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-                {symbols.map((s) => {
-                    const q = quotes[s.toUpperCase()]
-                    const up = (q?.changePercent ?? 0) >= 0
-                    return (
-                        <div
-                            key={s}
-                            onClick={() => onSelect(s)}
-                            className="group relative grid cursor-pointer grid-cols-[1fr_auto_auto] items-center gap-x-3 px-3 py-1.5 text-[13px] hover:bg-paper/15"
-                            style={{ background: s === selected ? 'rgba(255,214,10,0.12)' : undefined }}
-                        >
-                            <span className="truncate font-medium" style={{ color: C.text }} title={q?.name}>{displaySymbol(s)}</span>
-                            <span className="text-right font-mono tabular-nums" style={{ color: C.text }}>{q ? price(q.price, q) : '…'}</span>
-                            <span className="w-16 text-right font-mono tabular-nums" style={{ color: q ? (up ? C.up : C.down) : C.muted }}>
-                                {q ? fmtPct(q.changePercent, 2, true) : ''}
-                            </span>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); onRemove(s) }}
-                                className="absolute right-1 hidden rounded p-0.5 group-hover:block"
-                                style={{ background: C.panel, color: C.muted }}
-                                aria-label={`Remove ${s}`}
-                            >
-                                <X size={12} />
-                            </button>
-                        </div>
-                    )
-                })}
-            </div>
-        </div>
-    )
-}
-
-export function SymbolDetails({ quote }: { quote?: Quote }) {
-    if (!quote) return <div className="h-32 shrink-0 p-3 text-xs" style={{ color: C.muted, borderTop: `1px solid ${C.border}` }}>Loading…</div>
-    const up = quote.change >= 0
-    const range = (lo: number | null, hi: number | null) => {
-        if (lo == null || hi == null || hi <= lo) return null
-        return Math.min(100, Math.max(0, ((quote.price - lo) / (hi - lo)) * 100))
-    }
-    const day = range(quote.dayLow, quote.dayHigh)
-    const yr = range(quote.fiftyTwoWeekLow, quote.fiftyTwoWeekHigh)
-    const Bar = ({ pct, lo, hi, label }: { pct: number | null; lo: number | null; hi: number | null; label: string }) => (
-        <div>
-            <div className="mb-1 flex justify-between text-[11px]" style={{ color: C.muted }}><span>{label}</span></div>
-            <div className="relative h-1 rounded" style={{ background: C.border2 }}>
-                {pct != null && <div className="absolute -top-0.5 h-2 w-0.5 rounded" style={{ left: `${pct}%`, background: C.text }} />}
-            </div>
-            <div className="mt-1 flex justify-between font-mono text-[11px]" style={{ color: C.text }}><span>{price(lo, quote)}</span><span>{price(hi, quote)}</span></div>
-        </div>
-    )
-    return (
-        <div className="shrink-0 space-y-3 p-3" style={{ borderTop: `1px solid ${C.border}` }}>
-            <div>
-                <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[13px] font-semibold" style={{ color: C.text }}>{quote.name}</span>
-                    <span className="shrink-0 text-[11px]" style={{ color: C.muted }}>{quote.exchange}</span>
-                </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-semibold tabular-nums" style={{ color: C.text }}>{price(quote.price, quote)}</span>
-                    <span className="font-mono text-sm tabular-nums" style={{ color: up ? C.up : C.down }}>
-                        {up ? '+' : ''}{fmtPrice(quote.change)} ({fmtPct(quote.changePercent, 2, true)})
-                    </span>
-                </div>
-                <div className="mt-0.5 text-[11px]" style={{ color: C.muted }}>
-                    As of {new Date(quote.time * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · Vol {fmtCompact(quote.volume)}
+        <div className="flex min-h-0 flex-1 flex-col rounded-[26px] bg-panel">
+            <div className="flex items-center justify-between px-5 pb-3 pt-4">
+                <h2 className="text-[22px] font-extrabold tracking-[-0.03em]">Watchlist</h2>
+                <div className="flex gap-1.5">
+                    <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={`${small} ${editing ? '!bg-paper text-ink' : ''}`}>{editing ? 'Done' : 'Edit'}</button>
+                    <button type="button" onClick={onAdd} className={small}>Add</button>
                 </div>
             </div>
-            <Bar pct={day} lo={quote.dayLow} hi={quote.dayHigh} label="Day's range" />
-            <Bar pct={yr} lo={quote.fiftyTwoWeekLow} hi={quote.fiftyTwoWeekHigh} label="52-week range" />
+            <div className="px-3 pb-2">
+                <Segmented label="Order" value={sort} onChange={setSort} itemClass="h-9 flex-1 px-3" options={[{ id: 'mine', label: 'My order' }, { id: 'moves', label: 'Biggest moves' }]} />
+            </div>
+            <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+                {!symbols.length && <p className="px-3 py-6 text-[15px] leading-6 text-paper/75">Nothing here yet. Add a stock, fund or coin to follow it.</p>}
+                <ul className="relative" style={{ height: order.length * ROW }}>
+                    {at >= 0 && <li aria-hidden className="absolute inset-x-0 top-0 rounded-[18px] bg-paper transition-transform duration-300 ease-[cubic-bezier(.3,1.2,.5,1)]" style={{ height: ROW, transform: `translateY(${at * ROW}px)` }} />}
+                    {/* Rendered in the saved order and moved into place, so a new sort glides */}
+                    {symbols.map((s) => {
+                        const q = quotes[s.toUpperCase()]
+                        const on = s === selected, up = (q?.change ?? 0) >= 0
+                        return (
+                            <li key={s} className="absolute inset-x-0 top-0 flex items-center transition-transform duration-500 ease-[cubic-bezier(.3,1.1,.4,1)]" style={{ height: ROW, transform: `translateY(${order.indexOf(s) * ROW}px)` }}>
+                                <button type="button" onClick={() => onSelect(s)} aria-current={on || undefined} className={`flex h-full min-w-0 flex-1 items-center gap-3 rounded-[18px] text-left transition-colors ${editing ? 'pl-3 pr-[108px]' : 'px-3'} ${on ? 'text-ink' : 'text-paper hover:bg-paper/10'}`}>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[16px] font-bold leading-5">{displaySymbol(s)}</span>
+                                        <span className={`block truncate text-[13px] leading-5 ${on ? 'text-ink/70' : 'text-paper/65'}`}>{q?.name ?? '\u00a0'}</span>
+                                    </span>
+                                    {!editing && <Line data={sparks[s.toUpperCase()]} ink={on} />}
+                                    {!editing && (
+                                        <span className="flex w-[78px] shrink-0 flex-col items-end gap-1 tabular-nums">
+                                            <span className="text-[15px] font-semibold leading-5">{q ? <Flash value={q.price}>{price(q.price, q)}</Flash> : ''}</span>
+                                            {q && <span className="rounded-full px-2 py-0.5 text-[13px] font-bold leading-4 text-ink" style={{ background: up ? C.up : C.down }}>{fmtPct(q.changePercent, 2, true)}</span>}
+                                        </span>
+                                    )}
+                                </button>
+                                {editing && <button type="button" onClick={() => onRemove(s)} aria-label={`Remove ${displaySymbol(s)}`} className="absolute right-2 h-10 rounded-full bg-coral px-4 text-[14px] font-bold text-ink active:scale-95">Remove</button>}
+                            </li>
+                        )
+                    })}
+                </ul>
+            </div>
         </div>
     )
 }

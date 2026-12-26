@@ -147,13 +147,8 @@ function countSpreadLegs(trades: Trade[]): number {
     return legs.size
 }
 
-/** `perOrder` is what the trader says each order costs, for files that don't list fees */
-export function analyze(parsed: ParseResult, perOrder?: number): Report {
-    const { hasTimes, skipped, currency } = parsed
-    if (!currency) throw new Error('Ask for the currency before analyzing')
-    const feesFrom = parsed.fees === 'file' ? 'file' : perOrder === undefined && currency === 'INR' ? 'zerodha' : 'you'
-    const { trades, unclosed, fromBefore } = buildTrades(feesFrom === 'you' ? chargePerOrder(parsed.fills, perOrder ?? 0) : parsed.fills, feesFrom !== 'zerodha')
-
+/** Which habits each trade falls under. A trade can have more than one. */
+export function flagTrades(trades: Trade[]): { flags: Record<HabitId, boolean[]>; limits: Limits; days: number } {
     // Trades per day, and each trade's place in its day
     const perDay = new Map<string, number>()
     const place = trades.map((t) => {
@@ -185,12 +180,23 @@ export function analyze(parsed: ParseResult, perOrder?: number): Report {
         return big
     })
 
-    const habits = [
-        ...(hasTimes ? [habit('after-loss', trades, afterLoss)] : []),
-        habit('oversized', trades, oversized),
-        ...(hasTimes ? [habit('overtrading', trades, place.map((n) => n > limits.tradesPerDay))] : []),
-        ...(hasTimes ? [habit('adding-to-loser', trades, trades.map((t) => t.addedToLoser))] : []),
-    ]
+    return {
+        limits, days: perDay.size,
+        flags: { 'after-loss': afterLoss, oversized, overtrading: place.map((n) => n > limits.tradesPerDay), 'adding-to-loser': trades.map((t) => t.addedToLoser) },
+    }
+}
+
+/** `perOrder` is what the trader says each order costs, for files that don't list fees */
+export function analyze(parsed: ParseResult, perOrder?: number): Report {
+    const { hasTimes, skipped, currency } = parsed
+    if (!currency) throw new Error('Ask for the currency before analyzing')
+    const feesFrom = parsed.fees === 'file' ? 'file' : perOrder === undefined && currency === 'INR' ? 'zerodha' : 'you'
+    const { trades, unclosed, fromBefore } = buildTrades(feesFrom === 'you' ? chargePerOrder(parsed.fills, perOrder ?? 0) : parsed.fills, feesFrom !== 'zerodha')
+
+    const { flags, limits, days } = flagTrades(trades)
+    // Without times of day, only size can be judged
+    const ids: HabitId[] = hasTimes ? ['after-loss', 'oversized', 'overtrading', 'adding-to-loser'] : ['oversized']
+    const habits = ids.map((id) => habit(id, trades, flags[id]))
     const rank: Record<Verdict, number> = { clear: 0, maybe: 1, none: 2, 'too-few': 3 }
     habits.sort((a, b) => rank[a.verdict] - rank[b.verdict] || a.total - b.total)
 
@@ -205,7 +211,7 @@ export function analyze(parsed: ParseResult, perOrder?: number): Report {
     return {
         currency, feesFrom,
         trades: trades.length,
-        days: perDay.size,
+        days,
         from: parsed.fills[0].day,
         to: parsed.fills[parsed.fills.length - 1].day,
         gross, fees, net: gross - fees,
